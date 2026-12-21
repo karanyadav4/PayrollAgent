@@ -35,7 +35,8 @@ So the MVP spends its effort on getting the numbers right and tested.
 | Employee records | Personal details, joining and exit dates, job details, work state, PAN, last 4 digits of Aadhaar, UAN, ESI number, tax regime, bank details. |
 | Salary structure | Monthly basic, DA, HRA, conveyance, special and other allowances, with dated revisions so past months keep the old salary. |
 | Gratuity | Eligibility, years counted and amount payable or accrued, per employee and in total. |
-| Pay-run engine | For a month: gross pay (prorated for joiners, leavers and loss-of-pay days), employee PF, ESI, professional tax and TDS, employer PF / EPS / EDLI / admin charges and ESI, net pay and total employer cost. Covered by automated tests. |
+| Pay-run preview | A screen that runs the engine for any month, takes loss-of-pay days per employee, and shows each payslip, totals and anything that needs fixing. Not saved yet. |
+| Pay-run engine | For a month: gross pay (prorated for joiners, leavers and loss-of-pay days), employee PF, ESI, professional tax and TDS, employer PF / EPS / EDLI / admin charges and ESI, net pay and total employer cost. Covered by automated tests worked out by hand. |
 
 ## Out of scope for the MVP (and why)
 

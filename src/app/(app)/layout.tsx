@@ -5,6 +5,7 @@ import { signOutAction } from "../(auth)/actions";
 const nav = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/employees", label: "Employees" },
+  { href: "/payroll", label: "Pay run" },
   { href: "/settings/business", label: "Business profile" },
 ] as const;
 
