@@ -1,0 +1,233 @@
+// PayrollAgent database schema.
+// Money is always stored as whole paise in Int columns (₹1 = 100 paise),
+// never as floats.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Auth (tables required by Better Auth)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String       @id
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false)
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  memberships   Membership[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---------------------------------------------------------------------------
+// Business
+// ---------------------------------------------------------------------------
+
+enum Constitution {
+  PROPRIETORSHIP
+  PARTNERSHIP
+  LLP
+  PRIVATE_LIMITED
+  OTHER
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+}
+
+model Business {
+  id               String       @id @default(cuid())
+  name             String
+  legalName        String
+  constitution     Constitution
+  pan              String
+  tan              String?
+  gstin            String?
+  addressLine1     String
+  addressLine2     String?
+  city             String
+  state            String // IndianState code, see src/lib/india.ts
+  pincode          String
+  email            String
+  phone            String
+  pfEstablishment  String? // EPFO establishment code
+  esiEmployerCode  String?
+  ptRegistrationNo String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  members          Membership[]
+  employees        Employee[]
+}
+
+model Membership {
+  id         String     @id @default(cuid())
+  userId     String
+  businessId String
+  role       MemberRole @default(OWNER)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business   Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt  DateTime   @default(now())
+
+  @@unique([userId, businessId])
+}
+
+// ---------------------------------------------------------------------------
+// Employees
+// ---------------------------------------------------------------------------
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum EmploymentType {
+  PERMANENT
+  FIXED_TERM
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  EXITED
+}
+
+enum TaxRegime {
+  NEW
+  OLD
+}
+
+model Employee {
+  id                 String         @id @default(cuid())
+  businessId         String
+  business           Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  employeeCode       String
+
+  // Personal details
+  firstName          String
+  lastName           String
+  dateOfBirth        DateTime       @db.Date
+  gender             Gender
+  fatherOrSpouseName String?
+  email              String?
+  phone              String
+  addressLine1       String
+  addressLine2       String?
+  city               String
+  state              String
+  pincode            String
+  emergencyContact   String?
+
+  // Job
+  designation        String
+  department         String?
+  employmentType     EmploymentType @default(PERMANENT)
+  dateOfJoining      DateTime       @db.Date
+  dateOfExit         DateTime?      @db.Date
+  status             EmployeeStatus @default(ACTIVE)
+  workState          String // drives professional tax
+
+  // Tax and statutory IDs
+  pan                String?
+  aadhaarLast4       String? // full Aadhaar is deliberately NOT stored
+  uan                String?
+  esiIpNumber        String?
+  taxRegime          TaxRegime      @default(NEW)
+  pfOptedOut         Boolean        @default(false) // only allowed for some joiners earning above the ceiling
+
+  // Bank
+  bankAccountName    String?
+  bankAccountNumber  String?
+  bankIfsc           String?
+  bankName           String?
+
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  salaryStructures   SalaryStructure[]
+
+  @@unique([businessId, employeeCode])
+  @@index([businessId, status])
+}
+
+// One row per salary revision. The row with the latest effectiveFrom on or
+// before a pay period is the one that applies.
+model SalaryStructure {
+  id                  String   @id @default(cuid())
+  employeeId          String
+  employee            Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  effectiveFrom       DateTime @db.Date
+
+  // Monthly amounts in paise
+  basic               Int
+  dearnessAllowance   Int      @default(0)
+  hra                 Int      @default(0)
+  conveyance          Int      @default(0)
+  specialAllowance    Int      @default(0)
+  otherAllowance      Int      @default(0)
+
+  // When true, PF is calculated on wages capped at the statutory ceiling.
+  restrictPfToCeiling Boolean  @default(true)
+
+  createdAt           DateTime @default(now())
+
+  @@unique([employeeId, effectiveFrom])
+}
