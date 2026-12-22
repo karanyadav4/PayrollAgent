@@ -74,7 +74,7 @@ public sealed record EmployeeResponse(
     public static EmployeeResponse From(Employee e, DateOnly today)
     {
         var history = e.SalaryStructures.OrderByDescending(s => s.EffectiveFrom).Select(SalaryResponse.From).ToList();
-        var current = e.SalaryOn(today) ?? e.SalaryStructures.MinBy(s => s.EffectiveFrom);
+        var current = e.SalaryOnOrFirst(today);
         return new(e.Id, e.EmployeeCode, e.FirstName, e.LastName, e.DateOfBirth, e.Gender, e.FatherOrSpouseName, e.Email,
             e.Phone, e.AddressLine1, e.AddressLine2, e.City, e.State, e.Pincode, e.EmergencyContact, e.Designation,
             e.Department, e.EmploymentType, e.DateOfJoining, e.DateOfExit, e.StatusOn(today), e.WorkState, e.Pan,
@@ -91,7 +91,7 @@ public sealed class SalaryRequestValidator : AbstractValidator<SalaryRequest>
 {
     public SalaryRequestValidator()
     {
-        RuleFor(x => x.Basic).GreaterThan(0).PrecisionScale(12, 2, true);
+        RuleFor(x => x.Basic).Rupees().GreaterThan(0);
         RuleFor(x => x.DearnessAllowance).Rupees();
         RuleFor(x => x.Hra).Rupees();
         RuleFor(x => x.Conveyance).Rupees();
@@ -112,27 +112,33 @@ public sealed class EmployeeRequestValidator : AbstractValidator<EmployeeRequest
         RuleFor(x => x.LastName).NotEmpty().MaximumLength(60);
         RuleFor(x => x.DateOfBirth).NotEmpty();
         RuleFor(x => x.Gender).IsInEnum();
-        RuleFor(x => x.Email).EmailAddress().When(x => x.Email is not null);
-        RuleFor(x => x.Phone).NotEmpty().Matches(ValidationRules.Mobile).WithMessage("Use a 10-digit mobile number.");
+        RuleFor(x => x.FatherOrSpouseName).MaximumLength(120);
+        RuleFor(x => x.Email).Email();
+        RuleFor(x => x.Phone).NotEmpty().Mobile();
         RuleFor(x => x.AddressLine1).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.AddressLine2).MaximumLength(200);
         RuleFor(x => x.City).NotEmpty().MaximumLength(80);
         RuleFor(x => x.State).IndianState();
-        RuleFor(x => x.Pincode).NotEmpty().Matches(ValidationRules.Pincode).WithMessage("PIN code must be 6 digits.");
+        RuleFor(x => x.Pincode).NotEmpty().Pincode();
+        RuleFor(x => x.EmergencyContact).MaximumLength(120);
         RuleFor(x => x.Designation).NotEmpty().MaximumLength(80);
+        RuleFor(x => x.Department).MaximumLength(80);
         RuleFor(x => x.EmploymentType).IsInEnum();
         RuleFor(x => x.DateOfJoining).GreaterThan(x => x.DateOfBirth).WithMessage("Joining date must be after date of birth.");
         RuleFor(x => x.DateOfExit).GreaterThanOrEqualTo(x => x.DateOfJoining).When(x => x.DateOfExit is not null)
             .WithMessage("Exit date can't be before joining date.");
         RuleFor(x => x.WorkState).IndianState();
-        RuleFor(x => x.Pan).Matches(ValidationRules.Pan).When(x => x.Pan is not null).WithMessage("PAN looks wrong (e.g. ABCDE1234F).");
-        RuleFor(x => x.AadhaarLast4).Matches("^[0-9]{4}$").When(x => x.AadhaarLast4 is not null)
+        RuleFor(x => x.Pan).Pan();
+        RuleFor(x => x.AadhaarLast4).Matches("^[0-9]{4}$")
             .WithMessage("Send only the last 4 digits of Aadhaar. The full number is not stored.");
-        RuleFor(x => x.Uan).Matches(ValidationRules.Uan).When(x => x.Uan is not null).WithMessage("UAN is 12 digits.");
-        RuleFor(x => x.EsiIpNumber).Matches("^[0-9]{10}$").When(x => x.EsiIpNumber is not null).WithMessage("ESI IP number is 10 digits.");
+        RuleFor(x => x.Uan).Matches("^[0-9]{12}$").WithMessage("UAN is 12 digits.");
+        RuleFor(x => x.EsiIpNumber).Matches("^[0-9]{10}$").WithMessage("ESI IP number is 10 digits.");
         RuleFor(x => x.TaxRegime).IsInEnum();
-        RuleFor(x => x.BankAccountNumber).Matches("^[0-9]{9,18}$").When(x => x.BankAccountNumber is not null)
+        RuleFor(x => x.BankAccountName).MaximumLength(120);
+        RuleFor(x => x.BankName).MaximumLength(80);
+        RuleFor(x => x.BankAccountNumber).Matches("^[0-9]{9,18}$")
             .WithMessage("Account number is 9 to 18 digits.");
-        RuleFor(x => x.BankIfsc).Matches(ValidationRules.Ifsc).When(x => x.BankIfsc is not null).WithMessage("IFSC looks wrong (e.g. HDFC0001234).");
+        RuleFor(x => x.BankIfsc).Matches("^[A-Z]{4}0[A-Z0-9]{6}$").WithMessage("IFSC looks wrong (e.g. HDFC0001234).");
 
         RuleSet(Create, () =>
         {

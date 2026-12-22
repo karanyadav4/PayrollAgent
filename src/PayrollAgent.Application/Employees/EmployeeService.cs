@@ -15,14 +15,13 @@ public sealed class EmployeeService(
     IValidator<SalaryRequest> salaryValidator,
     TimeProvider clock)
 {
-    private DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    private DateOnly Today => clock.TodayInIndia();
 
     public async Task<IReadOnlyList<EmployeeSummary>> ListAsync(CancellationToken ct)
     {
         var businessId = await businesses.RequireBusinessIdAsync(ct);
-        var employees = await db.Employees.AsNoTracking().Include(e => e.SalaryStructures)
-            .Where(e => e.BusinessId == businessId).OrderBy(e => e.EmployeeCode).ToListAsync(ct);
-        return employees.Select(e => new EmployeeSummary(e.Id, e.EmployeeCode, $"{e.FirstName} {e.LastName}", e.Designation,
+        var employees = await db.ListEmployeesAsync(businessId, ct);
+        return employees.Select(e => new EmployeeSummary(e.Id, e.EmployeeCode, e.FullName, e.Designation,
             e.DateOfJoining, e.StatusOn(Today), e.SalaryOn(Today)?.Components.Gross)).ToList();
     }
 
@@ -43,8 +42,9 @@ public sealed class EmployeeService(
             Pincode = request.Pincode, Designation = request.Designation, WorkState = request.WorkState,
         };
         Apply(e, request);
-        var s = request.Salary!;
-        e.SalaryStructures.Add(ToStructure(s, s.EffectiveFrom ?? request.DateOfJoining));
+        var structure = new SalaryStructure { EffectiveFrom = request.Salary!.EffectiveFrom ?? request.DateOfJoining };
+        Apply(structure, request.Salary);
+        e.SalaryStructures.Add(structure);
         db.Employees.Add(e);
         await db.SaveChangesAsync(ct);
         return EmployeeResponse.From(e, Today);
@@ -73,18 +73,10 @@ public sealed class EmployeeService(
             throw new ValidationException([new FluentValidation.Results.ValidationFailure(nameof(SalaryRequest.EffectiveFrom), "Effective date is required for a salary revision.")]);
         var e = await LoadAsync(id, tracking: true, ct);
         var date = request.EffectiveFrom.Value;
-        var existing = e.SalaryStructures.SingleOrDefault(s => s.EffectiveFrom == date);
-        if (existing is not null)
-        {
-            existing.Basic = request.Basic; existing.DearnessAllowance = request.DearnessAllowance; existing.Hra = request.Hra;
-            existing.Conveyance = request.Conveyance; existing.SpecialAllowance = request.SpecialAllowance;
-            existing.OtherAllowance = request.OtherAllowance; existing.RestrictPfToCeiling = request.RestrictPfToCeiling;
-        }
-        else
-        {
-            // Adding to the tracked employee's collection is enough: EF Core inserts it and sets EmployeeId.
-            e.SalaryStructures.Add(ToStructure(request, date));
-        }
+        var structure = e.SalaryStructures.SingleOrDefault(s => s.EffectiveFrom == date);
+        // Adding to the tracked employee's collection is enough: EF Core inserts it and sets EmployeeId.
+        if (structure is null) e.SalaryStructures.Add(structure = new() { EffectiveFrom = date });
+        Apply(structure, request);
         await db.SaveChangesAsync(ct);
         return EmployeeResponse.From(e, Today);
     }
@@ -93,7 +85,7 @@ public sealed class EmployeeService(
     {
         var e = await LoadAsync(id, tracking: false, ct);
         var date = asOf ?? e.DateOfExit ?? Today;
-        var wages = (e.SalaryOn(date) ?? e.SalaryStructures.MinBy(s => s.EffectiveFrom))?.Components.CodeWages ?? 0;
+        var wages = e.SalaryOnOrFirst(date)?.Components.CodeWages ?? 0;
         var g = Gratuity.Calculate(e.DateOfJoining, date, wages, e.EmploymentType);
         return new(date, g.Eligible, g.Service.Years, g.Service.Months, g.Service.Days, g.CountedYears, wages, g.Amount, g.Accrued, g.Capped);
     }
@@ -112,24 +104,20 @@ public sealed class EmployeeService(
             throw new ConflictException($"Employee code {code} is already used.");
     }
 
-    private static SalaryStructure ToStructure(SalaryRequest s, DateOnly effectiveFrom) => new()
+    private static void Apply(SalaryStructure s, SalaryRequest r)
     {
-        EffectiveFrom = effectiveFrom, Basic = s.Basic, DearnessAllowance = s.DearnessAllowance, Hra = s.Hra,
-        Conveyance = s.Conveyance, SpecialAllowance = s.SpecialAllowance, OtherAllowance = s.OtherAllowance,
-        RestrictPfToCeiling = s.RestrictPfToCeiling,
-    };
-
-    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
-    private static string? Upper(string? s) => Blank(s)?.ToUpperInvariant();
+        s.Basic = r.Basic; s.DearnessAllowance = r.DearnessAllowance; s.Hra = r.Hra; s.Conveyance = r.Conveyance;
+        s.SpecialAllowance = r.SpecialAllowance; s.OtherAllowance = r.OtherAllowance; s.RestrictPfToCeiling = r.RestrictPfToCeiling;
+    }
 
     private static EmployeeRequest Normalise(EmployeeRequest r) => r with
     {
         EmployeeCode = r.EmployeeCode?.Trim() ?? "", FirstName = r.FirstName?.Trim() ?? "", LastName = r.LastName?.Trim() ?? "",
-        State = r.State?.Trim().ToUpperInvariant() ?? "", WorkState = r.WorkState?.Trim().ToUpperInvariant() ?? "",
-        Pan = Upper(r.Pan), BankIfsc = Upper(r.BankIfsc), Email = Blank(r.Email), FatherOrSpouseName = Blank(r.FatherOrSpouseName),
-        AddressLine2 = Blank(r.AddressLine2), EmergencyContact = Blank(r.EmergencyContact), Department = Blank(r.Department),
-        AadhaarLast4 = Blank(r.AadhaarLast4), Uan = Blank(r.Uan), EsiIpNumber = Blank(r.EsiIpNumber),
-        BankAccountName = Blank(r.BankAccountName), BankAccountNumber = Blank(r.BankAccountNumber), BankName = Blank(r.BankName),
+        State = r.State.ToCode() ?? "", WorkState = r.WorkState.ToCode() ?? "",
+        Pan = r.Pan.ToCode(), BankIfsc = r.BankIfsc.ToCode(), Email = r.Email.TrimToNull(), FatherOrSpouseName = r.FatherOrSpouseName.TrimToNull(),
+        AddressLine2 = r.AddressLine2.TrimToNull(), EmergencyContact = r.EmergencyContact.TrimToNull(), Department = r.Department.TrimToNull(),
+        AadhaarLast4 = r.AadhaarLast4.TrimToNull(), Uan = r.Uan.TrimToNull(), EsiIpNumber = r.EsiIpNumber.TrimToNull(),
+        BankAccountName = r.BankAccountName.TrimToNull(), BankAccountNumber = r.BankAccountNumber.TrimToNull(), BankName = r.BankName.TrimToNull(),
     };
 
     private static void Apply(Employee e, EmployeeRequest r)

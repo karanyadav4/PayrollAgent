@@ -33,8 +33,17 @@ public class GratuityTests
     [Fact]
     public void Exactly_six_months_does_not_round_up()
     {
-        var r = Gratuity.Calculate(D("2020-06-01"), D("2026-12-01"), 26_000, EmploymentType.Permanent);
+        var r = Gratuity.Calculate(D("2020-06-01"), D("2026-11-30"), 26_000, EmploymentType.Permanent);
         Assert.Equal(6, r.CountedYears);
+    }
+
+    [Theory]
+    [InlineData("2025-11-29", false)]
+    [InlineData("2025-11-30", true)] // the last day worked counts, so this is five full years
+    public void Five_years_are_complete_on_the_day_before_the_anniversary(string lastDay, bool eligible)
+    {
+        var r = Gratuity.Calculate(D("2020-12-01"), D(lastDay), 26_000, EmploymentType.Permanent);
+        Assert.Equal(eligible, r.Eligible);
     }
 
     [Fact]

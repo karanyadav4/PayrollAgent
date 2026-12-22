@@ -249,8 +249,8 @@ Always read the generated migration before applying it.
 | `PayrollAgent.Domain.Tests` | Every payroll rule, against payslips worked out by hand (the expected rupees are in the comments) | Nothing |
 | `PayrollAgent.Api.Tests` | The whole API through HTTP against a real SQL Server: register, business, employee, salary revision, gratuity, pay run, dashboard, token rotation | SQL Server |
 
-Run with `dotnet test`. The API tests create and drop a `PayrollAgentDb_Test`
-database using Windows authentication on localhost by default; set
+Run with `dotnet test`. Each API test class creates and drops its own
+`PayrollAgentDb_Test_<id>` database, using Windows authentication on localhost by default; set
 `PAYROLL_TEST_DB` to another connection string if needed. The API tests use
 a fake clock fixed at 21 Dec 2026, so gratuity and dashboard numbers don't
 change from day to day.

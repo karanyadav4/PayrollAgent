@@ -32,8 +32,8 @@ public sealed class BusinessService(IAppDbContext db, ICurrentUser user, IValida
         };
         Apply(b, request);
         db.Businesses.Add(b);
-        await db.SaveChangesAsync(ct);
         await user.SetBusinessIdAsync(b.Id, ct);
+        await db.SaveChangesAsync(ct); // saves the business and the user's link to it together
         return BusinessResponse.From(b);
     }
 
@@ -52,14 +52,11 @@ public sealed class BusinessService(IAppDbContext db, ICurrentUser user, IValida
     private static BusinessRequest Normalise(BusinessRequest r) => r with
     {
         Name = r.Name?.Trim() ?? "", LegalName = r.LegalName?.Trim() ?? "",
-        Pan = r.Pan?.Trim().ToUpperInvariant() ?? "", Tan = Upper(r.Tan), Gstin = Upper(r.Gstin),
-        State = r.State?.Trim().ToUpperInvariant() ?? "", AddressLine2 = Blank(r.AddressLine2),
-        PfEstablishmentCode = Blank(r.PfEstablishmentCode), EsiEmployerCode = Blank(r.EsiEmployerCode),
-        PtRegistrationNumber = Blank(r.PtRegistrationNumber),
+        Pan = r.Pan.ToCode() ?? "", Tan = r.Tan.ToCode(), Gstin = r.Gstin.ToCode(),
+        State = r.State.ToCode() ?? "", AddressLine2 = r.AddressLine2.TrimToNull(),
+        PfEstablishmentCode = r.PfEstablishmentCode.TrimToNull(), EsiEmployerCode = r.EsiEmployerCode.TrimToNull(),
+        PtRegistrationNumber = r.PtRegistrationNumber.TrimToNull(),
     };
-
-    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
-    private static string? Upper(string? s) => Blank(s)?.ToUpperInvariant();
 
     private static void Apply(Business b, BusinessRequest r)
     {

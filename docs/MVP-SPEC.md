@@ -62,8 +62,8 @@ before you pay real salaries**. Each rule lives in one file
 | PF rates | Employee 12%. Employer 12%, of which 8.33% goes to EPS (on wages up to the ceiling) and the rest to EPF. EDLI 0.5% and admin 0.5% on top. | EPS stops at age 58. |
 | ESI | Employee 0.75%, employer 3.25%, when gross is ₹21,000 or less | Once covered, an employee stays covered until the end of the contribution period (Apr–Sep, Oct–Mar). |
 | Income tax (new regime, FY 2026-27) | Slabs 0 / 5 / 10 / 15 / 20 / 25 / 30% at ₹4L steps up to ₹24L. Standard deduction ₹75,000. Rebate up to ₹60,000 (no tax up to ₹12L taxable income, with marginal relief above). 4% cess. | Budget 2026 kept the slabs unchanged. |
-| Professional tax | Maharashtra, Karnataka, Telangana, West Bengal, Gujarat, Andhra Pradesh tables | Other states either have no PT or are not configured yet; the pay run says so instead of silently using zero. |
-| Gratuity | 15/26 × last monthly wages × years; 5 years for permanent staff, 1 year for fixed-term; part year over 6 months counts as a year; capped at ₹20 lakh | |
+| Professional tax | Maharashtra, Karnataka, Telangana, West Bengal, Gujarat, Andhra Pradesh tables | ₹300 instead of ₹200 in February in Maharashtra and Karnataka. Other states either have no PT or are not configured yet; the pay run says so instead of silently using zero. |
+| Gratuity | 15/26 × last monthly wages × years; 5 years for permanent staff, 1 year for fixed-term; part year over 6 months counts as a year; capped at ₹20 lakh. The last day worked counts as service. | |
 
 ## Data protection choices
 

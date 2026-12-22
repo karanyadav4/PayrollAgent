@@ -28,7 +28,7 @@ public sealed class CurrentUser(IHttpContextAccessor http, AppDbContext db) : IC
     public async Task SetBusinessIdAsync(Guid businessId, CancellationToken ct = default)
     {
         var id = UserId;
-        await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(s => s.SetProperty(u => u.BusinessId, businessId), ct);
+        (await db.Users.SingleAsync(u => u.Id == id, ct)).BusinessId = businessId;
         _businessId = businessId;
         _loaded = true;
     }

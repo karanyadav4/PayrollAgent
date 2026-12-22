@@ -115,11 +115,15 @@ public class PayslipCalculatorTests
         Assert.Contains(p.Warnings, w => w.Contains("contribution period"));
     }
 
-    [Fact]
-    public void Charges_300_PT_in_February_in_Maharashtra()
+    [Theory]
+    [InlineData("MH", 1, 200)]
+    [InlineData("MH", 2, 300)]
+    [InlineData("KA", 1, 200)]
+    [InlineData("KA", 2, 300)] // Karnataka Act 33 of 2025
+    public void Professional_tax_is_300_in_February_where_the_state_says_so(string state, int month, decimal expected)
     {
-        var p = PayslipCalculator.Calculate(Input(new(Basic: 30_000), Asha with { Gender = Gender.Male }, 2027, 2));
-        Assert.Equal(300, p.Deductions.ProfessionalTax);
+        var p = PayslipCalculator.Calculate(Input(new(Basic: 30_000), Asha with { WorkState = state }, 2027, month));
+        Assert.Equal(expected, p.Deductions.ProfessionalTax);
     }
 
     [Fact]
@@ -145,5 +149,20 @@ public class PayslipCalculatorTests
         // ₹2,00,000 a month from April: annual tax 2,92,500 → 24,375 a month
         var p = PayslipCalculator.Calculate(Input(new(Basic: 1_00_000, Hra: 50_000, SpecialAllowance: 50_000), Asha with { WorkState = "DL" }, 2026, 4));
         Assert.Equal(24_375, p.Deductions.Tds);
+    }
+
+    [Theory]
+    // 2,00,000 a month, 16,00,000 paid April to November, 1,00,000 TDS so far.
+    // Leaves 31 Dec: projected 18L, taxable 17.25L, tax 1,45,000 + 4% = 1,50,800; all of the remaining 50,800 now.
+    [InlineData("2026-12-31", 50_800)]
+    // Leaves 31 Jan: projected 20L, taxable 19.25L, tax 1,92,400; 92,400 over two months.
+    [InlineData("2027-01-31", 46_200)]
+    // Leaves next financial year: projected 24L, tax 2,92,500; 1,92,500 over four months.
+    [InlineData("2027-04-30", 48_125)]
+    public void Spreads_a_leavers_remaining_TDS_over_the_months_they_have_left(string exit, decimal expected)
+    {
+        var emp = Asha with { WorkState = "DL", DateOfExit = D(exit) };
+        var p = PayslipCalculator.Calculate(Input(new(Basic: 2_00_000), emp) with { YtdGross = 16_00_000, YtdTds = 1_00_000 });
+        Assert.Equal(expected, p.Deductions.Tds);
     }
 }

@@ -137,9 +137,11 @@ public static class PayslipCalculator
         }
         else
         {
+            // Months of pay left this financial year, including this one: up to March, or the month they leave.
             var remaining = 12 - FinancialYearMonthIndex(month) + 1;
-            var leaving = emp.DateOfExit is { } x && x <= monthEnd;
-            tds = IncomeTax.MonthlyTds(input.YtdGross, input.YtdTds, gross, leaving ? 0 : salary.Gross, remaining, emp.HasPan);
+            if (emp.DateOfExit is { } lastDay)
+                remaining = Math.Clamp((lastDay.Year - year) * 12 + lastDay.Month - month + 1, 1, remaining);
+            tds = IncomeTax.MonthlyTds(input.YtdGross, input.YtdTds, gross, salary.Gross, remaining, emp.HasPan);
             if (tds.NoPanRateApplied) warnings.Add("No PAN on record, so TDS is at least 20% of gross.");
         }
 

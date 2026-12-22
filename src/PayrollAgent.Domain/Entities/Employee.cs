@@ -10,6 +10,7 @@ public class Employee
     // Personal details
     public required string FirstName { get; set; }
     public required string LastName { get; set; }
+    public string FullName => $"{FirstName} {LastName}";
     public DateOnly DateOfBirth { get; set; }
     public Gender Gender { get; set; }
     public string? FatherOrSpouseName { get; set; }
@@ -58,6 +59,9 @@ public class Employee
     /// <summary>The salary structure in force on a date: the latest one effective on or before it.</summary>
     public SalaryStructure? SalaryOn(DateOnly date) =>
         SalaryStructures.Where(s => s.EffectiveFrom <= date).MaxBy(s => s.EffectiveFrom);
+
+    /// <summary>The salary in force on a date or, before the first one starts, the first one.</summary>
+    public SalaryStructure? SalaryOnOrFirst(DateOnly date) => SalaryOn(date) ?? SalaryStructures.MinBy(s => s.EffectiveFrom);
 
     public bool EmployedDuring(int year, int month)
     {

@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using PayrollAgent.Application.Abstractions;
 using PayrollAgent.Application.Businesses;
 using PayrollAgent.Application.Common;
@@ -35,8 +34,7 @@ public sealed class PayRunService(IAppDbContext db, BusinessService businesses)
         if (lop.Values.Any(v => v < 0 || v > 31 || v % 0.5m != 0))
             throw new FluentValidation.ValidationException([new("LopDays", "Loss-of-pay days must be between 0 and 31, in steps of 0.5.")]);
 
-        var employees = (await db.Employees.AsNoTracking().Include(e => e.SalaryStructures)
-                .Where(e => e.BusinessId == businessId).OrderBy(e => e.EmployeeCode).ToListAsync(ct))
+        var employees = (await db.ListEmployeesAsync(businessId, ct))
             .Where(e => e.EmployedDuring(request.Year, request.Month)).ToList();
 
         var unknown = lop.Keys.Except(employees.Select(e => e.Id)).ToList();
@@ -46,7 +44,7 @@ public sealed class PayRunService(IAppDbContext db, BusinessService businesses)
         foreach (var e in employees)
         {
             var slip = Compute(e, request.Year, request.Month, lop.GetValueOrDefault(e.Id));
-            if (slip is not null) lines.Add(new(e.Id, e.EmployeeCode, $"{e.FirstName} {e.LastName}", lop.GetValueOrDefault(e.Id), slip));
+            if (slip is not null) lines.Add(new(e.Id, e.EmployeeCode, e.FullName, lop.GetValueOrDefault(e.Id), slip));
         }
 
         decimal Sum(Func<Payslip, decimal> f) => lines.Sum(l => f(l.Payslip));
@@ -59,7 +57,7 @@ public sealed class PayRunService(IAppDbContext db, BusinessService businesses)
         var blockers = lines.SelectMany(l => l.Payslip.Blockers.Select(b => $"{l.EmployeeName}: {b}")).ToList();
         var notes = lines.SelectMany(l => l.Payslip.Warnings.Select(w => $"{l.EmployeeName}: {w}")).ToList();
         foreach (var e in employees.Where(e => lines.All(l => l.EmployeeId != e.Id)))
-            blockers.Add($"{e.FirstName} {e.LastName}: no salary structure in force this month.");
+            blockers.Add($"{e.FullName}: no salary structure in force this month.");
 
         return new(request.Year, request.Month, lines.Count, totals, lines, blockers, notes);
     }

@@ -41,7 +41,7 @@ default SQL Server instance, change `ConnectionStrings:Default` in
 dotnet test
 ```
 
-The API tests use a `PayrollAgentDb_Test` database on localhost with Windows
+Each API test class creates and drops its own `PayrollAgentDb_Test_<id>` database on localhost with Windows
 authentication. Set `PAYROLL_TEST_DB` to use another server.
 
 ## Branches

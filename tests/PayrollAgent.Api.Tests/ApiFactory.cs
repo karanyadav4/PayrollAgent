@@ -1,5 +1,10 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -9,17 +14,24 @@ using PayrollAgent.Infrastructure.Persistence;
 namespace PayrollAgent.Api.Tests;
 
 /// <summary>
-/// Starts the real API against a real SQL Server test database, recreated for each test run.
-/// By default it uses Windows authentication on localhost. Set PAYROLL_TEST_DB to use another server.
+/// Starts the real API against a real SQL Server. Each test class gets its own database, dropped
+/// afterwards, so classes can run in parallel. By default it uses Windows authentication on localhost.
+/// Set PAYROLL_TEST_DB to use another server.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    public static readonly DateTimeOffset Today = new(2026, 12, 21, 10, 0, 0, TimeSpan.Zero);
+    /// <summary>01:30 on 21 Dec 2026 in India, but still 20 Dec in UTC, so using the wrong "today" fails tests.</summary>
+    public static readonly DateTimeOffset Now = new(2026, 12, 20, 20, 0, 0, TimeSpan.Zero);
 
-    private readonly string _connectionString = Environment.GetEnvironmentVariable("PAYROLL_TEST_DB")
-        ?? "Server=localhost;Database=PayrollAgentDb_Test;Trusted_Connection=True;TrustServerCertificate=True";
+    private readonly string _connectionString = UniqueDatabase(Environment.GetEnvironmentVariable("PAYROLL_TEST_DB")
+        ?? "Server=localhost;Database=PayrollAgentDb_Test;Trusted_Connection=True;TrustServerCertificate=True");
 
-    public FakeTimeProvider Clock { get; } = new(Today);
+    private static string UniqueDatabase(string connectionString)
+    {
+        var b = new SqlConnectionStringBuilder(connectionString);
+        b.InitialCatalog += $"_{Guid.NewGuid():N}";
+        return b.ConnectionString;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -29,17 +41,60 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureServices(s =>
         {
             s.RemoveAll<TimeProvider>();
-            s.AddSingleton<TimeProvider>(Clock);
+            s.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
         });
     }
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync() => WithDbAsync(db => db.Database.MigrateAsync());
+
+    async Task IAsyncLifetime.DisposeAsync()
     {
-        using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.EnsureDeletedAsync();
-        await db.Database.MigrateAsync();
+        await WithDbAsync(db => db.Database.EnsureDeletedAsync());
+        await base.DisposeAsync();
     }
 
-    Task IAsyncLifetime.DisposeAsync() => Task.CompletedTask;
+    private async Task WithDbAsync(Func<AppDbContext, Task> action)
+    {
+        using var scope = Services.CreateScope();
+        await action(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
+    private readonly SemaphoreSlim _ownerLock = new(1, 1);
+
+    /// <summary>Registers the owner the first time it is called, and logs in after that.</summary>
+    public async Task<JsonNode> SignInOwnerAsync(HttpClient client)
+    {
+        await _ownerLock.WaitAsync();
+        try
+        {
+            var login = await client.PostAsJsonAsync("/api/auth/login", new { email = "owner@example.com", password = "a-long-passphrase" });
+            if (login.StatusCode == HttpStatusCode.OK) return await login.JsonAsync();
+            var reg = await client.PostAsJsonAsync("/api/auth/register", new { fullName = "Karan Owner", email = "owner@example.com", password = "a-long-passphrase" });
+            return await reg.JsonAsync(HttpStatusCode.OK);
+        }
+        finally { _ownerLock.Release(); }
+    }
+
+    /// <summary>A client signed in as the owner, with the business profile set up.</summary>
+    public async Task<HttpClient> CreateOwnerClientAsync()
+    {
+        var client = CreateClient();
+        client.UseToken(await SignInOwnerAsync(client));
+        await client.PostAsJsonAsync("/api/business", TestData.Business()); // 409 when it already exists
+        return client;
+    }
+}
+
+internal static class HttpExtensions
+{
+    /// <summary>Reads the body, and shows it if the status is not the expected one.</summary>
+    public static async Task<JsonNode> JsonAsync(this HttpResponseMessage r, HttpStatusCode? expected = null)
+    {
+        var body = await r.Content.ReadAsStringAsync();
+        if (expected is not null) Assert.True(expected == r.StatusCode, $"Expected {expected}, got {r.StatusCode}: {body}");
+        return JsonNode.Parse(body)!;
+    }
+
+    public static void UseToken(this HttpClient client, JsonNode tokens) =>
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens["accessToken"]!.GetValue<string>());
 }
