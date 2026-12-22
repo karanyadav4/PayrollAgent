@@ -50,7 +50,7 @@ if (app.Environment.IsDevelopment())
             app.Logger.LogCritical(ex,
                 "Could not create or update database '{Database}' on SQL Server '{Server}'. " +
                 "Check that SQL Server is running and that ConnectionStrings:Default in appsettings.Development.json " +
-                "points at it (for SQL Express use Server=localhost\\SQLEXPRESS).",
+                "points at it (for LocalDB use Server=(localdb)\\MSSQLLocalDB; for SQL Express use Server=localhost\\SQLEXPRESS).",
                 target.InitialCatalog, target.DataSource);
             throw;
         }
