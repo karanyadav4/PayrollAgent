@@ -1,0 +1,108 @@
+### PayrollAgent API: try the endpoints from Visual Studio, Rider or VS Code (REST Client).
+### Run the API first (F5, or `dotnet run --project src/PayrollAgent.Api`), then click "Send request" above each block.
+### Requests are named (# @name) so later ones can reuse the token and ids from earlier responses.
+
+@baseUrl = http://localhost:5080
+
+### 1. Create the owner account (works only once)
+# @name register
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Karan Yadav",
+  "email": "owner@example.com",
+  "password": "a-long-passphrase"
+}
+
+### 2. Log in (use this after the first time)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "owner@example.com",
+  "password": "a-long-passphrase"
+}
+
+@token = {{login.response.body.$.accessToken}}
+
+### 3. Who am I
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### 4. Set up the business profile
+POST {{baseUrl}}/api/business
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Chai Point",
+  "legalName": "Chai Point Foods LLP",
+  "constitution": "Llp",
+  "pan": "ABCDE1234F",
+  "addressLine1": "12 MG Road",
+  "city": "Pune",
+  "state": "MH",
+  "pincode": "411001",
+  "email": "hr@chai.example",
+  "phone": "9876543210"
+}
+
+### 5. Add an employee with a starting salary
+# @name createEmployee
+POST {{baseUrl}}/api/employees
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "employeeCode": "E001",
+  "firstName": "Asha",
+  "lastName": "Patil",
+  "dateOfBirth": "1992-05-10",
+  "gender": "Female",
+  "phone": "9123456780",
+  "addressLine1": "4 FC Road",
+  "city": "Pune",
+  "state": "MH",
+  "pincode": "411004",
+  "designation": "Barista",
+  "employmentType": "Permanent",
+  "dateOfJoining": "2019-09-01",
+  "workState": "MH",
+  "pan": "PQRSX1234K",
+  "uan": "100200300400",
+  "taxRegime": "New",
+  "pfOptedOut": false,
+  "bankAccountNumber": "123456789012",
+  "bankIfsc": "HDFC0001234",
+  "salary": { "basic": 15000, "hra": 20000, "specialAllowance": 15000 }
+}
+
+@employeeId = {{createEmployee.response.body.$.id}}
+
+### 6. Give a raise from 1 December 2026 (keeps the old salary for earlier months)
+POST {{baseUrl}}/api/employees/{{employeeId}}/salary
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "effectiveFrom": "2026-12-01", "basic": 25000, "hra": 20000, "specialAllowance": 15000 }
+
+### 7. List employees
+GET {{baseUrl}}/api/employees
+Authorization: Bearer {{token}}
+
+### 8. Gratuity as of a date
+GET {{baseUrl}}/api/employees/{{employeeId}}/gratuity?asOf=2026-12-21
+Authorization: Bearer {{token}}
+
+### 9. Preview December 2026 payroll (add loss-of-pay days per employee id if needed)
+POST {{baseUrl}}/api/payroll/preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "year": 2026, "month": 12, "lopDays": {} }
+
+### 10. Dashboard
+GET {{baseUrl}}/api/dashboard
+Authorization: Bearer {{token}}
