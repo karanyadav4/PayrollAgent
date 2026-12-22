@@ -155,8 +155,27 @@ values starting from the last 6 bytes. A classic interview question.
      Don't use it in production.
 3. Press **F5** in Visual Studio or Rider (or `dotnet run --project src/PayrollAgent.Api`).
    In Development the database is created and migrated automatically on start
-   (`Database:MigrateOnStartup`), and the browser opens **Scalar** at
-   `http://localhost:5080/scalar`.
+   (`Database:MigrateOnStartup`), and the browser opens **Swagger UI** at
+   `http://localhost:5080/swagger` (Scalar is still at `/scalar` if you prefer it).
+
+### Using Swagger UI with the JWT
+1. Expand `POST /api/auth/register`, click **Execute** with your name, email and a
+   password of 10+ characters (only the first account is allowed).
+2. Run `POST /api/auth/login` and copy `accessToken` from the response.
+3. Click **Authorize** (top right), paste the token (no `Bearer ` prefix, Swagger
+   adds it) and click **Authorize**. Every lock icon now sends the token.
+4. The token lasts 15 minutes. When calls start returning 401, log in again
+   (or call `/api/auth/refresh`) and paste the new token.
+
+**Why Swagger UI this way (interview angle):** since .NET 9 the templates no longer
+ship Swashbuckle. Microsoft now generates the OpenAPI document itself
+(`Microsoft.AspNetCore.OpenApi`, served at `/openapi/v1.json`). Swashbuckle was
+doing two jobs: generating the document and serving the UI. We only take the UI
+part (`Swashbuckle.AspNetCore.SwaggerUI`) and point it at Microsoft's document,
+so there is one source of truth and Scalar and Swagger show the same thing. The
+bearer scheme comes from `BearerSecuritySchemeTransformer`, which is what makes
+the Authorize button appear. Both UIs are only mapped in Development, so
+production doesn't expose your API surface.
 4. Open `src/PayrollAgent.Api/PayrollAgent.Api.http` and click **Send request**
    on each block, top to bottom. It registers, logs in, sets up the business,
    adds an employee and previews a pay run.

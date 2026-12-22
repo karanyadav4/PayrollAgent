@@ -26,6 +26,16 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();                                  // /openapi/v1.json
     app.MapScalarApiReference(o => o.WithTitle("PayrollAgent API")); // /scalar
+    // Swagger UI at /swagger, reading the same built-in OpenAPI document.
+    // Click "Authorize", paste the accessToken from /api/auth/login, and every call sends it.
+    app.UseSwaggerUI(o =>
+    {
+        o.SwaggerEndpoint("/openapi/v1.json", "PayrollAgent API v1");
+        o.DocumentTitle = "PayrollAgent API";
+        o.EnablePersistAuthorization(); // keep the token after a page refresh
+        o.EnableTryItOutByDefault();
+        o.DisplayRequestDuration();
+    });
     if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     {
         using var scope = app.Services.CreateScope();
@@ -57,7 +67,7 @@ api.MapBusinessEndpoints();
 api.MapEmployeeEndpoints();
 api.MapPayrollEndpoints();
 
-app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
+app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 
 app.Run();
 
