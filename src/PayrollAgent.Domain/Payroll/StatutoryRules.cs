@@ -85,7 +85,7 @@ public static class StatutoryRules
         ["MH"] = new((gross, month, gender) => gender == Gender.Female
             ? gross <= 25_000m ? 0 : month == 2 ? 300 : 200
             : gross <= 7_500m ? 0 : gross <= 10_000m ? 175 : month == 2 ? 300 : 200, Verified: true),
-        ["KA"] = new((gross, _, _) => Slab([(24_999m, 0), (decimal.MaxValue, 200)], gross), Verified: false),
+        ["KA"] = new((gross, month, _) => gross < 25_000m ? 0 : month == 2 ? 300 : 200, Verified: false),
         ["TG"] = new((gross, _, _) => Slab([(15_000m, 0), (20_000m, 150), (decimal.MaxValue, 200)], gross), Verified: true),
         ["AP"] = new((gross, _, _) => Slab([(14_999m, 0), (19_999m, 150), (decimal.MaxValue, 200)], gross), Verified: true),
         ["WB"] = new((gross, _, _) => Slab([(10_000m, 0), (15_000m, 110), (25_000m, 130), (40_000m, 150), (decimal.MaxValue, 200)], gross), Verified: true),

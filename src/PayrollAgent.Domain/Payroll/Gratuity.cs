@@ -22,6 +22,9 @@ public static class Gratuity
 {
     public const decimal Cap = 20_00_000m;
 
+    /// <summary>Completed years of service needed before gratuity is payable.</summary>
+    public static int QualifyingYears(EmploymentType type) => type == EmploymentType.FixedTerm ? 1 : 5;
+
     public static ServiceLength ServiceLength(DateOnly from, DateOnly to)
     {
         if (to < from) return new(0, 0, 0);
@@ -31,12 +34,13 @@ public static class Gratuity
         return new(months / 12, months % 12, to.DayNumber - anchor.DayNumber);
     }
 
+    /// <param name="asOf">The last day worked. It counts as a day of service.</param>
     public static GratuityResult Calculate(DateOnly dateOfJoining, DateOnly asOf, decimal monthlyWages, EmploymentType type)
     {
-        var service = ServiceLength(dateOfJoining, asOf);
+        var service = ServiceLength(dateOfJoining, asOf.AddDays(1));
         var beyondSixMonths = service.Months > 6 || (service.Months == 6 && service.Days > 0);
         var counted = service.Years + (beyondSixMonths ? 1 : 0);
-        var eligible = service.Years >= (type == EmploymentType.FixedTerm ? 1 : 5);
+        var eligible = service.Years >= QualifyingYears(type);
         var raw = Money.Paise(monthlyWages * 15 * counted / 26);
         var accrued = Math.Min(raw, Cap);
         return new(eligible, service, counted, eligible ? accrued : 0, accrued, raw > Cap);

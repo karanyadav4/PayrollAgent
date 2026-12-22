@@ -5,13 +5,19 @@ namespace PayrollAgent.Application.Common;
 
 public static class ValidationRules
 {
-    public const string Pan = "^[A-Z]{5}[0-9]{4}[A-Z]$";
-    public const string Tan = "^[A-Z]{4}[0-9]{5}[A-Z]$";
-    public const string Gstin = "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$";
-    public const string Ifsc = "^[A-Z]{4}0[A-Z0-9]{6}$";
-    public const string Uan = "^[0-9]{12}$";
-    public const string Pincode = "^[1-9][0-9]{5}$";
-    public const string Mobile = "^[6-9][0-9]{9}$";
+    // Each of these accepts null, so add NotEmpty() where the field is required.
+
+    public static IRuleBuilderOptions<T, string?> Pan<T>(this IRuleBuilder<T, string?> rule) =>
+        rule.Matches("^[A-Z]{5}[0-9]{4}[A-Z]$").WithMessage("PAN looks wrong (e.g. ABCDE1234F).");
+
+    public static IRuleBuilderOptions<T, string?> Mobile<T>(this IRuleBuilder<T, string?> rule) =>
+        rule.Matches("^[6-9][0-9]{9}$").WithMessage("Use a 10-digit mobile number.");
+
+    public static IRuleBuilderOptions<T, string?> Pincode<T>(this IRuleBuilder<T, string?> rule) =>
+        rule.Matches("^[1-9][0-9]{5}$").WithMessage("PIN code must be 6 digits.");
+
+    public static IRuleBuilderOptions<T, string?> Email<T>(this IRuleBuilder<T, string?> rule) =>
+        rule.EmailAddress().MaximumLength(254);
 
     public static IRuleBuilderOptions<T, string?> IndianState<T>(this IRuleBuilder<T, string?> rule) =>
         rule.Must(IndianStates.IsValid).WithMessage("Use a state code such as MH, KA or DL.");
