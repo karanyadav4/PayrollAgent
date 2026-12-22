@@ -56,4 +56,29 @@ public class EmployeeAndPayRunTests(ApiFactory factory) : IClassFixture<ApiFacto
             total += (await PayslipAsync(client, id, 2026, month))["deductions"]!["tds"]!.GetValue<decimal>();
         Assert.Equal(150800m, total);
     }
+
+    [Fact]
+    public async Task Pay_run_splits_the_month_when_a_raise_starts_part_way_through()
+    {
+        // 15 days at 1,000 + 16 days at 2,000; the raise after the exit date is ignored
+        var client = await factory.CreateOwnerClientAsync();
+        var id = await AddAsync(client, TestData.Employee(new { basic = 31000 }, "RAISE", ("dateOfExit", "2027-01-10")));
+        foreach (var (effectiveFrom, basic) in new[] { ("2026-12-16", 62000), ("2027-01-15", 93000) })
+            await (await client.PostAsJsonAsync($"/api/employees/{id}/salary", new { effectiveFrom, basic })).JsonAsync(HttpStatusCode.OK);
+
+        Assert.Equal(47000m, (await PayslipAsync(client, id, 2026, 12))["gross"]!.GetValue<decimal>());
+        Assert.Equal(20000m, (await PayslipAsync(client, id, 2027, 1))["gross"]!.GetValue<decimal>());
+    }
+
+    [Theory]
+    [InlineData(2026, 3, HttpStatusCode.BadRequest)]
+    [InlineData(2026, 4, HttpStatusCode.OK)]
+    [InlineData(2027, 3, HttpStatusCode.OK)]
+    [InlineData(2027, 4, HttpStatusCode.BadRequest)]
+    [InlineData(2026, 13, HttpStatusCode.BadRequest)]
+    public async Task Pay_runs_are_refused_outside_the_financial_year_the_rules_cover(int year, int month, HttpStatusCode expected)
+    {
+        var client = await factory.CreateOwnerClientAsync();
+        await (await client.PostAsJsonAsync("/api/payroll/preview", new { year, month })).JsonAsync(expected);
+    }
 }

@@ -20,8 +20,8 @@ dotnet run --project src/PayrollAgent.Api
 
 Open http://localhost:5080/swagger (Swagger UI; Scalar is at /scalar) to try the API, or open
 `src/PayrollAgent.Api/PayrollAgent.Api.http` in Visual Studio and send the
-requests in order. The database is created on first run. If you don't use a
-default SQL Server instance, change `ConnectionStrings:Default` in
+requests in order. The database is created on first run. It uses
+LocalDB, which comes with Visual Studio. To use another SQL Server, change `ConnectionStrings:Default` in
 `src/PayrollAgent.Api/appsettings.Development.json`.
 
 ## Projects
@@ -41,8 +41,8 @@ default SQL Server instance, change `ConnectionStrings:Default` in
 dotnet test
 ```
 
-Each API test class creates and drops its own `PayrollAgentDb_Test_<id>` database on localhost with Windows
-authentication. Set `PAYROLL_TEST_DB` to use another server.
+Each API test class creates and drops its own `PayrollAgentDb_Test_<id>` database on
+LocalDB. Set `PAYROLL_TEST_DB` to use another server.
 
 ## Branches
 

@@ -12,12 +12,15 @@ public sealed record PayslipEmployee(
     bool PfOptedOut,
     bool HasPan);
 
+/// <summary>A monthly salary and the date it starts.</summary>
+public sealed record SalaryPeriod(DateOnly From, SalaryComponents Salary);
+
 public sealed record PayslipInput(
     int Year,
     int Month,
     PayslipEmployee Employee,
-    /// <summary>The full monthly salary in force for the month.</summary>
-    SalaryComponents Salary,
+    /// <summary>The full monthly salaries in force during the month, oldest first. More than one if it changed part way through.</summary>
+    IReadOnlyList<SalaryPeriod> Salaries,
     bool RestrictPfToCeiling = true,
     decimal LopDays = 0,
     /// <summary>True if the employee was covered by ESI earlier in this contribution period.</summary>
@@ -59,6 +62,9 @@ public static class PayslipCalculator
     /// <summary>Position in the financial year: April is 1, March is 12.</summary>
     public static int FinancialYearMonthIndex(int month) => month >= 4 ? month - 3 : month + 9;
 
+    /// <summary>The year a month's financial year starts in: 2026 for April 2026 to March 2027.</summary>
+    public static int FinancialYearStart(int year, int month) => month >= 4 ? year : year - 1;
+
     private static int AgeOn(DateOnly dob, DateOnly date)
     {
         var age = date.Year - dob.Year;
@@ -68,7 +74,8 @@ public static class PayslipCalculator
 
     public static Payslip Calculate(PayslipInput input)
     {
-        var (year, month, emp, salary) = (input.Year, input.Month, input.Employee, input.Salary);
+        // "salary" is the latest one: what the employee earns from here on.
+        var (year, month, emp, salary) = (input.Year, input.Month, input.Employee, input.Salaries[^1].Salary);
         var warnings = new List<string>();
         var blockers = new List<string>();
 
@@ -83,8 +90,18 @@ public static class PayslipCalculator
         if (input.LopDays > daysEmployed) warnings.Add($"Loss-of-pay days capped at {daysEmployed}, the days employed this month.");
         var payableDays = daysEmployed - lop;
 
-        // Earnings: each component prorated and rounded to the rupee
-        var earnings = salary.Map(c => Money.Rupee(c * payableDays / dim));
+        // Earnings: each salary counts for the days it was in force, then each component is prorated and rounded
+        // to the rupee. Loss-of-pay days have no dates, so they are taken evenly across the days employed.
+        // Days before the first salary are paid at that salary.
+        var weighted = new SalaryComponents(0);
+        for (var i = 0; i < input.Salaries.Count; i++)
+        {
+            var from = i == 0 || input.Salaries[i].From < first ? first : input.Salaries[i].From;
+            var next = i + 1 < input.Salaries.Count ? input.Salaries[i + 1].From : last.AddDays(1);
+            var days = Math.Max(0, next.DayNumber - from.DayNumber);
+            weighted += input.Salaries[i].Salary.Map(c => c * days);
+        }
+        var earnings = weighted.Map(c => daysEmployed == 0 ? 0 : Money.Rupee(c * payableDays / (daysEmployed * dim)));
         var gross = earnings.Gross;
 
         // Provident Fund
@@ -106,7 +123,7 @@ public static class PayslipCalculator
         }
 
         // ESI
-        var esiCovered = gross > 0 && (salary.Gross <= EsiWageCeiling || input.EsiCoveredEarlierInPeriod);
+        var esiCovered = gross > 0 && (input.Salaries.Any(s => s.Salary.Gross <= EsiWageCeiling) || input.EsiCoveredEarlierInPeriod);
         decimal esiEmployee = 0, esiEmployer = 0;
         if (esiCovered)
         {

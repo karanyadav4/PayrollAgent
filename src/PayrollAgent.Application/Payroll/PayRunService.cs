@@ -27,8 +27,9 @@ public sealed class PayRunService(IAppDbContext db, BusinessService businesses)
 {
     public async Task<PayRunPreviewResponse> PreviewAsync(PayRunPreviewRequest request, CancellationToken ct)
     {
-        if (request.Month is < 1 or > 12 || request.Year is < 2020 or > 2100)
-            throw new FluentValidation.ValidationException([new("Month", "Use a year from 2020 and a month from 1 to 12.")]);
+        const int fy = StatutoryRules.FinancialYear;
+        if (request.Month is < 1 or > 12 || PayslipCalculator.FinancialYearStart(request.Year, request.Month) != fy)
+            throw new FluentValidation.ValidationException([new("Month", $"Payroll rules are set up for April {fy} to March {fy + 1} only.")]);
         var businessId = await businesses.RequireBusinessIdAsync(ct);
         var lop = request.LopDays ?? new Dictionary<Guid, decimal>();
         if (lop.Values.Any(v => v < 0 || v > 31 || v % 0.5m != 0))
@@ -64,7 +65,7 @@ public sealed class PayRunService(IAppDbContext db, BusinessService businesses)
 
     private static Payslip? Compute(Employee e, int year, int month, decimal lopDays)
     {
-        var fyStart = month >= 4 ? year : year - 1;
+        var fyStart = PayslipCalculator.FinancialYearStart(year, month);
         decimal ytdGross = 0, ytdTds = 0;
         var esiCovered = false;
 
@@ -77,13 +78,13 @@ public sealed class PayRunService(IAppDbContext db, BusinessService businesses)
             if (!isTarget && !e.EmployedDuring(y, m)) continue;
 
             var monthEnd = new DateOnly(y, m, DateTime.DaysInMonth(y, m));
-            var s = e.SalaryOn(monthEnd);
-            if (s is null) continue;
+            var salaries = e.SalariesDuring(new DateOnly(y, m, 1), e.DateOfExit < monthEnd ? e.DateOfExit.Value : monthEnd);
+            if (salaries.Count == 0) continue;
 
             var slip = PayslipCalculator.Calculate(new PayslipInput(
                 y, m,
                 new PayslipEmployee(e.DateOfBirth, e.DateOfJoining, e.DateOfExit, e.Gender, e.WorkState, e.TaxRegime, e.PfOptedOut, e.Pan is not null),
-                s.Components, s.RestrictPfToCeiling, isTarget ? lopDays : 0, esiCovered, ytdGross, ytdTds));
+                salaries.Select(s => new SalaryPeriod(s.EffectiveFrom, s.Components)).ToList(), salaries[^1].RestrictPfToCeiling, isTarget ? lopDays : 0, esiCovered, ytdGross, ytdTds));
 
             if (isTarget) return slip;
             ytdGross += slip.Gross;

@@ -15,7 +15,7 @@ namespace PayrollAgent.Api.Tests;
 
 /// <summary>
 /// Starts the real API against a real SQL Server. Each test class gets its own database, dropped
-/// afterwards, so classes can run in parallel. By default it uses Windows authentication on localhost.
+/// afterwards, so classes can run in parallel. By default it uses LocalDB.
 /// Set PAYROLL_TEST_DB to use another server.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
@@ -24,7 +24,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public static readonly DateTimeOffset Now = new(2026, 12, 20, 20, 0, 0, TimeSpan.Zero);
 
     private readonly string _connectionString = UniqueDatabase(Environment.GetEnvironmentVariable("PAYROLL_TEST_DB")
-        ?? "Server=localhost;Database=PayrollAgentDb_Test;Trusted_Connection=True;TrustServerCertificate=True");
+        ?? @"Server=(localdb)\MSSQLLocalDB;Database=PayrollAgentDb_Test;Trusted_Connection=True;TrustServerCertificate=True");
 
     private static string UniqueDatabase(string connectionString)
     {

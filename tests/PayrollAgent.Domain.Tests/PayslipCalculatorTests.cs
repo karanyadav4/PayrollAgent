@@ -11,7 +11,11 @@ public class PayslipCalculatorTests
         Gender: Gender.Female, WorkState: "MH", TaxRegime: TaxRegime.New, PfOptedOut: false, HasPan: true);
 
     private static PayslipInput Input(SalaryComponents salary, PayslipEmployee? emp = null, int year = 2026, int month = 12) =>
-        new(year, month, emp ?? Asha, salary);
+        new(year, month, emp ?? Asha, [new(D("2019-09-01"), salary)]);
+
+    /// <summary>Basic only, changing during December 2026.</summary>
+    private static PayslipInput Raise(decimal before, decimal after, string from) =>
+        Input(new(before)) with { Salaries = [new(D("2019-09-01"), new(before)), new(D(from), new(after))] };
 
     [Fact]
     public void PF_ceiling_is_15000_before_and_25000_after_September_2026()
@@ -164,5 +168,37 @@ public class PayslipCalculatorTests
         var emp = Asha with { WorkState = "DL", DateOfExit = D(exit) };
         var p = PayslipCalculator.Calculate(Input(new(Basic: 2_00_000), emp) with { YtdGross = 16_00_000, YtdTds = 1_00_000 });
         Assert.Equal(expected, p.Deductions.Tds);
+    }
+
+    [Theory]
+    [InlineData("2026-12-31", 0, 32_000)] // 30 days at 1,000 + 1 day at 2,000
+    [InlineData("2026-12-16", 0, 47_000)] // 15 days at 1,000 + 16 days at 2,000
+    [InlineData("2026-12-01", 0, 62_000)] // all 31 days at 2,000
+    [InlineData("2026-12-16", 15.5, 23_500)] // half the month lost: half of 47,000
+    public void Pays_each_salary_for_its_own_days(string raiseFrom, decimal lopDays, decimal expectedGross)
+    {
+        var p = PayslipCalculator.Calculate(Raise(31_000, 62_000, raiseFrom) with { LopDays = lopDays });
+        Assert.Equal(expectedGross, p.Gross);
+    }
+
+    [Fact]
+    public void Counts_only_the_days_employed_when_a_leaver_had_a_raise()
+    {
+        // Leaves 20 Dec: 15 days at 1,000 + 5 days at 2,000
+        var p = PayslipCalculator.Calculate(Raise(31_000, 62_000, "2026-12-16") with { Employee = Asha with { DateOfExit = D("2026-12-20") } });
+        Assert.Equal(25_000, p.Gross);
+    }
+
+    [Fact]
+    public void Projects_TDS_from_the_new_salary_after_a_mid_month_raise()
+    {
+        // December 47,000 + January to March at 62,000 = 2,33,000
+        Assert.Equal(2_33_000, PayslipCalculator.Calculate(Raise(31_000, 62_000, "2026-12-16")).Tds!.ProjectedAnnualGross);
+    }
+
+    [Fact]
+    public void Covers_the_month_by_ESI_when_the_salary_starts_within_the_ceiling()
+    {
+        Assert.True(PayslipCalculator.Calculate(Raise(20_000, 24_000, "2026-12-16")).EsiCovered);
     }
 }
