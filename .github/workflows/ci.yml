@@ -21,7 +21,7 @@ jobs:
           --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Ci#Password2026' -Q 'SELECT 1' || exit 1"
           --health-interval 10s --health-timeout 5s --health-retries 12
     env:
-      PAYROLL_TEST_DB: "Server=localhost,1433;Database=PayrollAgent_Test;User Id=sa;Password=Ci#Password2026;TrustServerCertificate=True"
+      PAYROLL_TEST_DB: "Server=localhost,1433;Database=PayrollAgentDb_Test;User Id=sa;Password=Ci#Password2026;TrustServerCertificate=True"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

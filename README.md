@@ -18,7 +18,7 @@ dotnet build
 dotnet run --project src/PayrollAgent.Api
 ```
 
-Open http://localhost:5080/scalar to try the API, or open
+Open http://localhost:5080/swagger (Swagger UI; Scalar is at /scalar) to try the API, or open
 `src/PayrollAgent.Api/PayrollAgent.Api.http` in Visual Studio and send the
 requests in order. The database is created on first run. If you don't use a
 default SQL Server instance, change `ConnectionStrings:Default` in
@@ -31,7 +31,7 @@ default SQL Server instance, change `ConnectionStrings:Default` in
 | `src/PayrollAgent.Domain` | Entities and the payroll engine (PF, ESI, PT, TDS, gratuity). No dependencies. |
 | `src/PayrollAgent.Application` | Use cases, validation, interfaces for data access |
 | `src/PayrollAgent.Infrastructure` | EF Core + SQL Server, Identity, JWT, migrations |
-| `src/PayrollAgent.Api` | Minimal API endpoints, error handling, OpenAPI + Scalar |
+| `src/PayrollAgent.Api` | Minimal API endpoints, error handling, OpenAPI + Swagger UI + Scalar |
 | `tests/PayrollAgent.Domain.Tests` | Payroll rules against hand-worked payslips |
 | `tests/PayrollAgent.Api.Tests` | End-to-end API tests against SQL Server |
 
@@ -41,7 +41,7 @@ default SQL Server instance, change `ConnectionStrings:Default` in
 dotnet test
 ```
 
-The API tests use a `PayrollAgent_Test` database on localhost with Windows
+The API tests use a `PayrollAgentDb_Test` database on localhost with Windows
 authentication. Set `PAYROLL_TEST_DB` to use another server.
 
 ## Branches

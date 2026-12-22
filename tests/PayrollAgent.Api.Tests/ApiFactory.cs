@@ -17,7 +17,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public static readonly DateTimeOffset Today = new(2026, 12, 21, 10, 0, 0, TimeSpan.Zero);
 
     private readonly string _connectionString = Environment.GetEnvironmentVariable("PAYROLL_TEST_DB")
-        ?? "Server=localhost;Database=PayrollAgent_Test;Trusted_Connection=True;TrustServerCertificate=True";
+        ?? "Server=localhost;Database=PayrollAgentDb_Test;Trusted_Connection=True;TrustServerCertificate=True";
 
     public FakeTimeProvider Clock { get; } = new(Today);
 

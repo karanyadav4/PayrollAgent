@@ -145,7 +145,7 @@ values starting from the last 6 bytes. A classic interview question.
    LocalDB that ships with Visual Studio also works).
 2. Check the connection string in `src/PayrollAgent.Api/appsettings.Development.json`:
    ```
-   Server=localhost;Database=PayrollAgent;Trusted_Connection=True;TrustServerCertificate=True
+   Server=localhost;Database=PayrollAgentDb;Trusted_Connection=True;TrustServerCertificate=True
    ```
    - `Server=localhost` is a default instance. Use `Server=localhost\SQLEXPRESS`
      for SQL Express, or `Server=(localdb)\MSSQLLocalDB` for LocalDB.
@@ -155,11 +155,42 @@ values starting from the last 6 bytes. A classic interview question.
      Don't use it in production.
 3. Press **F5** in Visual Studio or Rider (or `dotnet run --project src/PayrollAgent.Api`).
    In Development the database is created and migrated automatically on start
-   (`Database:MigrateOnStartup`), and the browser opens **Scalar** at
-   `http://localhost:5080/scalar`.
+   (`Database:MigrateOnStartup`), and the browser opens **Swagger UI** at
+   `http://localhost:5080/swagger` (Scalar is still at `/scalar` if you prefer it).
+
+### Using Swagger UI with the JWT
+1. Expand `POST /api/auth/register`, click **Execute** with your name, email and a
+   password of 10+ characters (only the first account is allowed).
+2. Run `POST /api/auth/login` and copy `accessToken` from the response.
+3. Click **Authorize** (top right), paste the token (no `Bearer ` prefix, Swagger
+   adds it) and click **Authorize**. Every lock icon now sends the token.
+4. The token lasts 15 minutes. When calls start returning 401, log in again
+   (or call `/api/auth/refresh`) and paste the new token.
+
+**Why Swagger UI this way (interview angle):** since .NET 9 the templates no longer
+ship Swashbuckle. Microsoft now generates the OpenAPI document itself
+(`Microsoft.AspNetCore.OpenApi`, served at `/openapi/v1.json`). Swashbuckle was
+doing two jobs: generating the document and serving the UI. We only take the UI
+part (`Swashbuckle.AspNetCore.SwaggerUI`) and point it at Microsoft's document,
+so there is one source of truth and Scalar and Swagger show the same thing. The
+bearer scheme comes from `BearerSecuritySchemeTransformer`, which is what makes
+the Authorize button appear. Both UIs are only mapped in Development, so
+production doesn't expose your API surface.
 4. Open `src/PayrollAgent.Api/PayrollAgent.Api.http` and click **Send request**
    on each block, top to bottom. It registers, logs in, sets up the business,
    adds an employee and previews a pay run.
+
+### If it doesn't build or start on Windows
+- **Build errors about the SDK or `net10.0`:** run `dotnet --list-sdks` and check a 10.0.x SDK is listed.
+  .NET 10 projects need Visual Studio 2026; Visual Studio 2022 can't target .NET 10.
+  The solution file is the newer `PayrollAgent.slnx` format, which older IDEs don't open.
+- **Builds, but stops at startup with "Could not create or update database":** the API can't reach
+  SQL Server. Find your instance name in PowerShell with `Get-Service *SQL*`:
+  - `MSSQLSERVER` is a default instance: use `Server=localhost`
+  - `MSSQL$SQLEXPRESS` is SQL Express: use `Server=localhost\SQLEXPRESS` (in JSON: `localhost\\SQLEXPRESS`)
+  - Test the connection outside the app: `sqlcmd -S localhost -E -Q "SELECT @@VERSION"`
+    (`-E` means Windows authentication, the same as `Trusted_Connection=True`).
+- The database `PayrollAgentDb` doesn't need creating by hand: EF Core's migrations create it on first run.
 
 ### Keep secrets out of appsettings
 The JWT signing key in `appsettings.Development.json` is for local use only.
@@ -194,7 +225,7 @@ to `UseSqlServer(...)` in `Infrastructure/DependencyInjection.cs`. Never ship th
 
 ### Inside SQL Server
 - **SSMS** or **Azure Data Studio**: connect to `localhost`, open the
-  `PayrollAgent` database. Tables are `Businesses`, `Employees`,
+  `PayrollAgentDb` database. Tables are `Businesses`, `Employees`,
   `SalaryStructures`, `RefreshTokens` and the Identity `AspNet*` tables.
 - **Extended Events** (SSMS → Management → Extended Events → New Session
   Wizard, template "Query Detail Tracking") to watch queries live. That's
@@ -218,7 +249,7 @@ Always read the generated migration before applying it.
 | `PayrollAgent.Domain.Tests` | Every payroll rule, against payslips worked out by hand (the expected rupees are in the comments) | Nothing |
 | `PayrollAgent.Api.Tests` | The whole API through HTTP against a real SQL Server: register, business, employee, salary revision, gratuity, pay run, dashboard, token rotation | SQL Server |
 
-Run with `dotnet test`. The API tests create and drop a `PayrollAgent_Test`
+Run with `dotnet test`. The API tests create and drop a `PayrollAgentDb_Test`
 database using Windows authentication on localhost by default; set
 `PAYROLL_TEST_DB` to another connection string if needed. The API tests use
 a fake clock fixed at 21 Dec 2026, so gratuity and dashboard numbers don't

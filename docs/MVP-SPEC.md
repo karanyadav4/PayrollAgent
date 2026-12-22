@@ -83,7 +83,7 @@ The app is an API first. A UI will be built on top of it later.
 | Structure | Clean Architecture: Domain, Application, Infrastructure, Api | Payroll rules stay free of web and database code, so they are easy to test and change. See docs/LEARNING-NOTES.md. |
 | Database | SQL Server through EF Core 10 | Your strongest database; EF Core keeps a later move to PostgreSQL to a new migration. |
 | Auth | ASP.NET Core Identity + JWT access tokens + rotating refresh tokens | Standard, works with Postman, Scalar and any future web or mobile UI. |
-| API docs | Built-in OpenAPI + Scalar at /scalar, plus a .http file | Try every endpoint without writing a client. |
+| API docs | Built-in OpenAPI + Swagger UI at /swagger and Scalar at /scalar, plus a .http file | Try every endpoint without writing a client. |
 | Tests | xUnit: unit tests for the payroll engine, integration tests through the real API and SQL Server | The numbers are proven by hand-worked cases; the API is proven end to end. |
 
 Money is held as `decimal` rupees and stored as `decimal(12,2)`, never as floating point.
