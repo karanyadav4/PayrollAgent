@@ -61,6 +61,8 @@ before you pay real salaries**. Each rule lives in one file
 | PF wage ceiling | ₹15,000 up to 16 Sep 2026, ₹25,000 from 17 Sep 2026 | September 2026 is prorated by days. |
 | PF rates | Employee 12%. Employer 12%, of which 8.33% goes to EPS (on wages up to the ceiling) and the rest to EPF. EDLI 0.5% and admin 0.5% on top. | EPS stops at age 58. |
 | ESI | Employee 0.75%, employer 3.25%, when gross is ₹21,000 or less | Once covered, an employee stays covered until the end of the contribution period (Apr–Sep, Oct–Mar). |
+| Raise part way through a month | Each salary is paid for its own days | Loss-of-pay days are spread evenly over the month. If either salary is within the ESI ceiling, ESI covers the month. |
+| Financial year | April 2026 to March 2027 only | Pay runs for other years are refused until their rules are added. |
 | Income tax (new regime, FY 2026-27) | Slabs 0 / 5 / 10 / 15 / 20 / 25 / 30% at ₹4L steps up to ₹24L. Standard deduction ₹75,000. Rebate up to ₹60,000 (no tax up to ₹12L taxable income, with marginal relief above). 4% cess. | Budget 2026 kept the slabs unchanged. |
 | Professional tax | Maharashtra, Karnataka, Telangana, West Bengal, Gujarat, Andhra Pradesh tables | ₹300 instead of ₹200 in February in Maharashtra and Karnataka. Other states either have no PT or are not configured yet; the pay run says so instead of silently using zero. |
 | Gratuity | 15/26 × last monthly wages × years; 5 years for permanent staff, 1 year for fixed-term; part year over 6 months counts as a year; capped at ₹20 lakh. The last day worked counts as service. | |

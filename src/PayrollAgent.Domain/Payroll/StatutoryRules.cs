@@ -6,6 +6,12 @@ namespace PayrollAgent.Domain.Payroll;
 /// </summary>
 public static class StatutoryRules
 {
+    /// <summary>
+    /// The financial year these rules cover (2026 means April 2026 to March 2027). Pay runs for any other
+    /// year are refused. Change it only after checking every rule in this file for the new year.
+    /// </summary>
+    public const int FinancialYear = 2026;
+
     // ---------------------------------------------------------------- Provident Fund
     /// <summary>The PF wage ceiling rose from ₹15,000 to ₹25,000 with effect from 17 Sep 2026.</summary>
     public static readonly DateOnly PfCeilingChangeDate = new(2026, 9, 17);

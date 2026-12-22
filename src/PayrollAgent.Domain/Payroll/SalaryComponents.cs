@@ -28,6 +28,10 @@ public sealed record SalaryComponents(
         }
     }
 
+    public static SalaryComponents operator +(SalaryComponents a, SalaryComponents b) =>
+        new(a.Basic + b.Basic, a.DearnessAllowance + b.DearnessAllowance, a.Hra + b.Hra, a.Conveyance + b.Conveyance,
+            a.SpecialAllowance + b.SpecialAllowance, a.OtherAllowance + b.OtherAllowance);
+
     public SalaryComponents Map(Func<decimal, decimal> f) =>
         new(f(Basic), f(DearnessAllowance), f(Hra), f(Conveyance), f(SpecialAllowance), f(OtherAllowance));
 }

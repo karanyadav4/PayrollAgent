@@ -145,10 +145,10 @@ values starting from the last 6 bytes. A classic interview question.
    LocalDB that ships with Visual Studio also works).
 2. Check the connection string in `src/PayrollAgent.Api/appsettings.Development.json`:
    ```
-   Server=localhost;Database=PayrollAgentDb;Trusted_Connection=True;TrustServerCertificate=True
+   Server=(localdb)\MSSQLLocalDB;Database=PayrollAgentDb;Trusted_Connection=True;TrustServerCertificate=True
    ```
-   - `Server=localhost` is a default instance. Use `Server=localhost\SQLEXPRESS`
-     for SQL Express, or `Server=(localdb)\MSSQLLocalDB` for LocalDB.
+   - `(localdb)\MSSQLLocalDB` is LocalDB (write the backslash twice in JSON). Use
+     `Server=localhost` for a default instance, or `Server=localhost\SQLEXPRESS` for SQL Express.
    - `Trusted_Connection=True` logs in with your Windows account.
    - `TrustServerCertificate=True` is needed locally because the driver
      encrypts by default and a dev server has a self-signed certificate.
@@ -250,7 +250,7 @@ Always read the generated migration before applying it.
 | `PayrollAgent.Api.Tests` | The whole API through HTTP against a real SQL Server: register, business, employee, salary revision, gratuity, pay run, dashboard, token rotation | SQL Server |
 
 Run with `dotnet test`. Each API test class creates and drops its own
-`PayrollAgentDb_Test_<id>` database, using Windows authentication on localhost by default; set
+`PayrollAgentDb_Test_<id>` database, on LocalDB by default; set
 `PAYROLL_TEST_DB` to another connection string if needed. The API tests use
 a fake clock fixed at 21 Dec 2026, so gratuity and dashboard numbers don't
 change from day to day.

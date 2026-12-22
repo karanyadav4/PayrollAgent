@@ -60,6 +60,14 @@ public class Employee
     public SalaryStructure? SalaryOn(DateOnly date) =>
         SalaryStructures.Where(s => s.EffectiveFrom <= date).MaxBy(s => s.EffectiveFrom);
 
+    /// <summary>The salary in force on the first date, and any that start after it up to the last date, oldest first.</summary>
+    public List<SalaryStructure> SalariesDuring(DateOnly first, DateOnly last)
+    {
+        var current = SalaryOn(first);
+        return SalaryStructures.Where(s => s == current || (s.EffectiveFrom > first && s.EffectiveFrom <= last))
+            .OrderBy(s => s.EffectiveFrom).ToList();
+    }
+
     /// <summary>The salary in force on a date or, before the first one starts, the first one.</summary>
     public SalaryStructure? SalaryOnOrFirst(DateOnly date) => SalaryOn(date) ?? SalaryStructures.MinBy(s => s.EffectiveFrom);
 
