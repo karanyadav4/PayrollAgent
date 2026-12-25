@@ -55,16 +55,28 @@ public sealed class EmployeeService(
     }
 
     /// <summary>Replaces an employee's details. Salary is changed separately, so that its history is kept.</summary>
+    /// <remarks>
+    /// Joining and exit dates can't change the days worked in an approved month: its payslips would then be wrong.
+    /// </remarks>
     public async Task<EmployeeResponse> UpdateAsync(Guid id, EmployeeRequest request, CancellationToken ct)
     {
         request = Normalise(request);
         await validator.ValidateAsync(request, o => o.IncludeRuleSets(EmployeeRequestValidator.Update).IncludeRulesNotInRuleSet().ThrowOnFailures(), ct);
-        var e = await LoadAsync(id, tracking: true, ct);
-        await EnsureCodeFreeAsync(e.BusinessId, request.EmployeeCode, e.Id, ct);
-        Apply(e, request);
-        e.UpdatedAt = DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync(ct);
-        return EmployeeResponse.From(e, Today);
+        return await db.InTransactionAsync(async () =>
+        {
+            var e = await LoadAsync(id, tracking: true, ct);
+            await EnsureCodeFreeAsync(e.BusinessId, request.EmployeeCode, e.Id, ct);
+            var approved = (await db.PayRuns.Where(r => r.BusinessId == e.BusinessId && r.Status != PayRunStatus.Draft)
+                    .OrderBy(r => r.Year).ThenBy(r => r.Month).Select(r => new { r.Year, r.Month, r.Status }).ToListAsync(ct))
+                .Select(r => (Run: r, Days: e.EmployedDaysIn(r.Year, r.Month))).ToList();
+            Apply(e, request);
+            if (approved.FirstOrDefault(a => a.Days != e.EmployedDaysIn(a.Run.Year, a.Run.Month)).Run is { } run)
+                throw new ConflictException($"These dates change the days worked in {run.Year}-{run.Month:00}, which is already "
+                    + (run.Status == PayRunStatus.Locked ? "locked." : "approved. Reopen it first."));
+            e.UpdatedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+            return EmployeeResponse.From(e, Today);
+        }, ct);
     }
 
     /// <summary>

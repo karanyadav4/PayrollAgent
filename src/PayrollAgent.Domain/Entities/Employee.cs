@@ -73,10 +73,15 @@ public class Employee
     public SalaryStructure? SalaryOnOrFirst(DateOnly date) => SalaryOn(date) ?? SalaryStructures.MinBy(s => s.EffectiveFrom);
 
     /// <summary>True if they were employed for at least one day of the month.</summary>
-    public bool EmployedDuring(int year, int month)
+    public bool EmployedDuring(int year, int month) => EmployedDaysIn(year, month) is not null;
+
+    /// <summary>Their first and last day of employment within the month, or null if there is none.</summary>
+    public (DateOnly First, DateOnly Last)? EmployedDaysIn(int year, int month)
     {
-        var start = new DateOnly(year, month, 1);
-        var end = start.AddMonths(1).AddDays(-1);
-        return DateOfJoining <= end && (DateOfExit is null || DateOfExit >= start);
+        var first = new DateOnly(year, month, 1);
+        var last = first.AddMonths(1).AddDays(-1);
+        if (DateOfJoining > first) first = DateOfJoining;
+        if (DateOfExit < last) last = DateOfExit.Value;
+        return first <= last ? (first, last) : null;
     }
 }
