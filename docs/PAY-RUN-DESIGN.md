@@ -99,6 +99,7 @@ There is no separate "In review" status. The app has one user, who would be send
 2. Approve is refused if the total differs from the one sent, because something changed since the review.
 3. Months go in order. A month can't be approved while an earlier one is a draft, and can't be created or reopened once a later one is approved, because later tax was built on it.
 4. A salary change dated inside an approved or locked month is refused. Otherwise it would look applied but never be paid.
+   So is a joining or exit date that changes the days worked in such a month, because its payslips would then be wrong.
 5. Year-to-date pay, tax and ESI cover come from saved pay runs. A month with no saved run is still estimated, and the pay run says so in its notes.
 
 ### Data

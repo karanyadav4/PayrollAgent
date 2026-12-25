@@ -91,6 +91,22 @@ public sealed class PayRunTests : IAsyncLifetime
         Assert.Equal(200000m, Payslip(saved)["gross"]!.GetValue<decimal>());
     }
 
+    [Theory] // Asha joined on 2019-09-01 and has not left. Only December 2026 is approved, for the full month.
+    [InlineData("dateOfExit", "2026-12-10", HttpStatusCode.Conflict)]
+    [InlineData("dateOfExit", "2026-11-30", HttpStatusCode.Conflict)]
+    [InlineData("dateOfJoining", "2026-12-02", HttpStatusCode.Conflict)]
+    [InlineData("dateOfExit", "2026-12-31", HttpStatusCode.OK)] // still employed all month
+    [InlineData("dateOfExit", "2027-01-15", HttpStatusCode.OK)]
+    [InlineData("dateOfJoining", "2018-09-01", HttpStatusCode.OK)]
+    public async Task Dates_that_change_the_days_paid_in_an_approved_month_are_refused(string field, string date, HttpStatusCode expected)
+    {
+        await PutAsync(12);
+        await ApproveAsync(12);
+        var response = await _client.PutAsJsonAsync($"/api/v1/employees/{_asha}", TestData.Employee(null, "E001", (field, date)));
+        var body = await response.JsonAsync(expected);
+        if (expected == HttpStatusCode.Conflict) Assert.Contains("2026-12", body["title"]!.GetValue<string>());
+    }
+
     [Fact]
     public async Task Months_are_approved_in_order()
     {
