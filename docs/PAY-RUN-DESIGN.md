@@ -1,6 +1,6 @@
 # Design: saved pay runs and a sturdier API
 
-_Status: proposed, 25 December 2026. No code is written until this is approved._
+_Status: approved, 25 December 2026. Built in two pull requests: PR A, then PR B._
 
 ## Why
 
@@ -148,7 +148,8 @@ Sending the same request twice must have the same effect as sending it once.
 
 Payslip PDFs, bank files, statutory returns, arrears and corrections to locked months, and more than one user. A mistake in a locked month has no fix inside the app until arrears are built.
 
-## Decisions needed
+## Decisions made
 
-1. **Were April to November 2026 salaries paid outside this app?** If so, estimating them can give wrong tax. The fix is a small "opening balance" per employee: pay and tax so far this year. Recommended if real people are being paid this year; skip it if this is a practice project.
-2. **Is it right to skip the `Idempotency-Key` header for now?** Recommended: yes.
+1. **No opening balances.** This is a practice project, so months without a saved pay run are estimated.
+   Real use would need each employee's pay and tax so far this year.
+2. **No `Idempotency-Key` header for now**, for the reasons above.

@@ -28,6 +28,7 @@ public sealed record BusinessResponse(
     string AddressLine1, string? AddressLine2, string City, string State, string Pincode, string Email, string Phone,
     string? PfEstablishmentCode, string? EsiEmployerCode, string? PtRegistrationNumber)
 {
+    /// <summary>Copies a business into the shape the API returns.</summary>
     public static BusinessResponse From(Business b) => new(
         b.Id, b.Name, b.LegalName, b.Constitution, b.Pan, b.Tan, b.Gstin, b.AddressLine1, b.AddressLine2, b.City,
         b.State, b.Pincode, b.Email, b.Phone, b.PfEstablishmentCode, b.EsiEmployerCode, b.PtRegistrationNumber);
@@ -35,6 +36,7 @@ public sealed record BusinessResponse(
 
 public sealed class BusinessRequestValidator : AbstractValidator<BusinessRequest>
 {
+    /// <summary>Sets the rules for each field.</summary>
     public BusinessRequestValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(120);

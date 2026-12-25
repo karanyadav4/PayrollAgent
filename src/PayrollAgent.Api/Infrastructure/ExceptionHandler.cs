@@ -9,6 +9,7 @@ namespace PayrollAgent.Api.Infrastructure;
 /// <summary>Turns known exceptions into RFC 9457 problem responses, so every error has the same shape.</summary>
 public sealed class ExceptionHandler(IProblemDetailsService problems, ILogger<ExceptionHandler> logger) : IExceptionHandler
 {
+    /// <summary>Writes the problem response. Only unexpected errors are logged, and their details are not sent to the caller.</summary>
     public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception ex, CancellationToken ct)
     {
         ProblemDetails details = ex switch

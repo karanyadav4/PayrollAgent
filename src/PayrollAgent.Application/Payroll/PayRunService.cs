@@ -25,6 +25,7 @@ public sealed record PayRunPreviewResponse(int Year, int Month, int EmployeeCoun
 /// </summary>
 public sealed class PayRunService(IAppDbContext db, BusinessService businesses)
 {
+    /// <summary>Works out the payslips and totals for a month, and lists anything that needs fixing first.</summary>
     public async Task<PayRunPreviewResponse> PreviewAsync(PayRunPreviewRequest request, CancellationToken ct)
     {
         const int fy = StatutoryRules.FinancialYear;
@@ -63,6 +64,7 @@ public sealed class PayRunService(IAppDbContext db, BusinessService businesses)
         return new(request.Year, request.Month, lines.Count, totals, lines, blockers, notes);
     }
 
+    /// <summary>One employee's payslip, after running the earlier months of the financial year. Null if they have no salary that month.</summary>
     private static Payslip? Compute(Employee e, int year, int month, decimal lopDays)
     {
         var fyStart = PayslipCalculator.FinancialYearStart(year, month);

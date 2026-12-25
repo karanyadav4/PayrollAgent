@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
+builder.Services.AddRateLimits();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ExceptionHandler>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -27,7 +28,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();                                  // /openapi/v1.json
     app.MapScalarApiReference(o => o.WithTitle("PayrollAgent API")); // /scalar
     // Swagger UI at /swagger, reading the same built-in OpenAPI document.
-    // Click "Authorize", paste the accessToken from /api/auth/login, and every call sends it.
+    // Click "Authorize", paste the accessToken from /api/v1/auth/login, and every call sends it.
     app.UseSwaggerUI(o =>
     {
         o.SwaggerEndpoint("/openapi/v1.json", "PayrollAgent API v1");
@@ -44,7 +45,7 @@ if (app.Environment.IsDevelopment())
         {
             await db.Database.MigrateAsync();
         }
-        catch (Microsoft.Data.SqlClient.SqlException ex)
+        catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or Microsoft.EntityFrameworkCore.Storage.RetryLimitExceededException)
         {
             var target = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(db.Database.GetConnectionString());
             app.Logger.LogCritical(ex,
@@ -59,9 +60,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
+app.UseRateLimiter(); // after authentication, so requests can be counted per user
 app.UseAuthorization();
 
-var api = app.MapGroup("/api").RequireAuthorization();
+var api = app.MapGroup("/api/v1").RequireAuthorization().RequireRateLimiting(RateLimits.Api);
 api.MapAuthEndpoints();
 api.MapBusinessEndpoints();
 api.MapEmployeeEndpoints();

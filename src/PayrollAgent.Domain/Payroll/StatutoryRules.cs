@@ -79,6 +79,7 @@ public static class StatutoryRules
     // ---------------------------------------------------------------- Professional tax (monthly)
     public sealed record PtRule(Func<decimal, int, Gender, decimal> Amount, bool Verified);
 
+    /// <summary>The amount for the first band that the gross fits in.</summary>
     private static decimal Slab((decimal UpTo, decimal Amount)[] table, decimal gross)
     {
         foreach (var (upTo, amount) in table)

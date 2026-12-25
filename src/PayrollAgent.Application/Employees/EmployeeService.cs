@@ -17,6 +17,7 @@ public sealed class EmployeeService(
 {
     private DateOnly Today => clock.TodayInIndia();
 
+    /// <summary>Every employee, including those who have left, by employee code.</summary>
     public async Task<IReadOnlyList<EmployeeSummary>> ListAsync(CancellationToken ct)
     {
         var businessId = await businesses.RequireBusinessIdAsync(ct);
@@ -25,9 +26,11 @@ public sealed class EmployeeService(
             e.DateOfJoining, e.StatusOn(Today), e.SalaryOn(Today)?.Components.Gross)).ToList();
     }
 
+    /// <summary>One employee with their salary history.</summary>
     public async Task<EmployeeResponse> GetAsync(Guid id, CancellationToken ct) =>
         EmployeeResponse.From(await LoadAsync(id, tracking: false, ct), Today);
 
+    /// <summary>Adds an employee with a starting salary, which applies from the joining date unless another date is given.</summary>
     public async Task<EmployeeResponse> CreateAsync(EmployeeRequest request, CancellationToken ct)
     {
         request = Normalise(request);
@@ -50,6 +53,7 @@ public sealed class EmployeeService(
         return EmployeeResponse.From(e, Today);
     }
 
+    /// <summary>Replaces an employee's details. Salary is changed separately, so that its history is kept.</summary>
     public async Task<EmployeeResponse> UpdateAsync(Guid id, EmployeeRequest request, CancellationToken ct)
     {
         request = Normalise(request);
@@ -81,6 +85,7 @@ public sealed class EmployeeService(
         return EmployeeResponse.From(e, Today);
     }
 
+    /// <summary>Gratuity on a date: by default the exit date, or today for someone who has not left.</summary>
     public async Task<GratuityResponse> GetGratuityAsync(Guid id, DateOnly? asOf, CancellationToken ct)
     {
         var e = await LoadAsync(id, tracking: false, ct);
@@ -90,6 +95,7 @@ public sealed class EmployeeService(
         return new(date, g.Eligible, g.Service.Years, g.Service.Months, g.Service.Days, g.CountedYears, wages, g.Amount, g.Accrued, g.Capped);
     }
 
+    /// <summary>Loads an employee of the signed-in user's business. Anyone else's employee is reported as not found.</summary>
     private async Task<Employee> LoadAsync(Guid id, bool tracking, CancellationToken ct)
     {
         var businessId = await businesses.RequireBusinessIdAsync(ct);
@@ -98,18 +104,21 @@ public sealed class EmployeeService(
         return await q.SingleOrDefaultAsync(ct) ?? throw new NotFoundException("Employee not found.");
     }
 
+    /// <summary>Throws if another employee already has the code.</summary>
     private async Task EnsureCodeFreeAsync(Guid businessId, string code, Guid? exceptId, CancellationToken ct)
     {
         if (await db.Employees.AnyAsync(e => e.BusinessId == businessId && e.EmployeeCode == code && e.Id != exceptId, ct))
             throw new ConflictException($"Employee code {code} is already used.");
     }
 
+    /// <summary>Copies the amounts onto the salary.</summary>
     private static void Apply(SalaryStructure s, SalaryRequest r)
     {
         s.Basic = r.Basic; s.DearnessAllowance = r.DearnessAllowance; s.Hra = r.Hra; s.Conveyance = r.Conveyance;
         s.SpecialAllowance = r.SpecialAllowance; s.OtherAllowance = r.OtherAllowance; s.RestrictPfToCeiling = r.RestrictPfToCeiling;
     }
 
+    /// <summary>Trims text, upper-cases codes, and turns blank optional fields into null.</summary>
     private static EmployeeRequest Normalise(EmployeeRequest r) => r with
     {
         EmployeeCode = r.EmployeeCode?.Trim() ?? "", FirstName = r.FirstName?.Trim() ?? "", LastName = r.LastName?.Trim() ?? "",
@@ -120,6 +129,7 @@ public sealed class EmployeeService(
         BankAccountName = r.BankAccountName.TrimToNull(), BankAccountNumber = r.BankAccountNumber.TrimToNull(), BankName = r.BankName.TrimToNull(),
     };
 
+    /// <summary>Copies the request onto the entity.</summary>
     private static void Apply(Employee e, EmployeeRequest r)
     {
         e.EmployeeCode = r.EmployeeCode; e.FirstName = r.FirstName; e.LastName = r.LastName; e.DateOfBirth = r.DateOfBirth;

@@ -6,7 +6,7 @@
 
 ### 1. Create the owner account (works only once)
 # @name register
-POST {{baseUrl}}/api/auth/register
+POST {{baseUrl}}/api/v1/auth/register
 Content-Type: application/json
 
 {
@@ -17,7 +17,7 @@ Content-Type: application/json
 
 ### 2. Log in (use this after the first time)
 # @name login
-POST {{baseUrl}}/api/auth/login
+POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json
 
 {
@@ -28,11 +28,11 @@ Content-Type: application/json
 @token = {{login.response.body.$.accessToken}}
 
 ### 3. Who am I
-GET {{baseUrl}}/api/auth/me
+GET {{baseUrl}}/api/v1/auth/me
 Authorization: Bearer {{token}}
 
 ### 4. Set up the business profile
-POST {{baseUrl}}/api/business
+POST {{baseUrl}}/api/v1/business
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -51,7 +51,7 @@ Content-Type: application/json
 
 ### 5. Add an employee with a starting salary
 # @name createEmployee
-POST {{baseUrl}}/api/employees
+POST {{baseUrl}}/api/v1/employees
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -82,27 +82,27 @@ Content-Type: application/json
 @employeeId = {{createEmployee.response.body.$.id}}
 
 ### 6. Give a raise from 1 December 2026 (keeps the old salary for earlier months)
-POST {{baseUrl}}/api/employees/{{employeeId}}/salary
+POST {{baseUrl}}/api/v1/employees/{{employeeId}}/salary
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "effectiveFrom": "2026-12-01", "basic": 25000, "hra": 20000, "specialAllowance": 15000 }
 
 ### 7. List employees
-GET {{baseUrl}}/api/employees
+GET {{baseUrl}}/api/v1/employees
 Authorization: Bearer {{token}}
 
 ### 8. Gratuity as of a date
-GET {{baseUrl}}/api/employees/{{employeeId}}/gratuity?asOf=2026-12-21
+GET {{baseUrl}}/api/v1/employees/{{employeeId}}/gratuity?asOf=2026-12-21
 Authorization: Bearer {{token}}
 
 ### 9. Preview December 2026 payroll (add loss-of-pay days per employee id if needed)
-POST {{baseUrl}}/api/payroll/preview
+POST {{baseUrl}}/api/v1/payroll/preview
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "year": 2026, "month": 12, "lopDays": {} }
 
 ### 10. Dashboard
-GET {{baseUrl}}/api/dashboard
+GET {{baseUrl}}/api/v1/dashboard
 Authorization: Bearer {{token}}

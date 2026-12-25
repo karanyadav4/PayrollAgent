@@ -16,6 +16,7 @@ public sealed record DashboardResponse(
 
 public sealed class DashboardService(IAppDbContext db, BusinessService businesses, TimeProvider clock)
 {
+    /// <summary>Today's headcount, payroll cost, gratuity owed, missing records and work anniversaries in the next 30 days.</summary>
     public async Task<DashboardResponse> GetAsync(CancellationToken ct)
     {
         var businessId = await businesses.RequireBusinessIdAsync(ct);

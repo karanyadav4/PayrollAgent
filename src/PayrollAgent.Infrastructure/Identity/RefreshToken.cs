@@ -12,5 +12,6 @@ public class RefreshToken
     /// <summary>Set when the token was rotated, to the hash of the token that replaced it.</summary>
     public string? ReplacedByHash { get; set; }
 
+    /// <summary>True if it has been neither revoked nor expired.</summary>
     public bool IsActive(DateTimeOffset now) => RevokedAt is null && ExpiresAt > now;
 }

@@ -11,4 +11,4 @@ public sealed class ForbiddenException(string message) : Exception(message);
 
 /// <summary>The user has no business profile yet. Maps to HTTP 409 with a hint to create one.</summary>
 public sealed class BusinessNotSetUpException()
-    : Exception("Set up the business profile first: POST /api/business.");
+    : Exception("Set up the business profile first: POST /api/v1/business.");

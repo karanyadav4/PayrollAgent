@@ -25,6 +25,7 @@ public static class Gratuity
     /// <summary>Completed years of service needed before gratuity is payable.</summary>
     public static int QualifyingYears(EmploymentType type) => type == EmploymentType.FixedTerm ? 1 : 5;
 
+    /// <summary>Full years, months and days between two dates. The end date itself is not counted.</summary>
     public static ServiceLength ServiceLength(DateOnly from, DateOnly to)
     {
         if (to < from) return new(0, 0, 0);

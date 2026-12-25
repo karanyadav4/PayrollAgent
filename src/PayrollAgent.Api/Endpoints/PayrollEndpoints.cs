@@ -5,6 +5,7 @@ namespace PayrollAgent.Api.Endpoints;
 
 public static class PayrollEndpoints
 {
+    /// <summary>The pay run preview and the dashboard.</summary>
     public static RouteGroupBuilder MapPayrollEndpoints(this RouteGroupBuilder api)
     {
         api.MapPost("/payroll/preview", (PayRunPreviewRequest r, PayRunService s, CancellationToken ct) => s.PreviewAsync(r, ct))
