@@ -12,7 +12,7 @@ public class EmployeeAndPayRunTests(ApiFactory factory) : IClassFixture<ApiFacto
 
     private static async Task<JsonNode> PayslipAsync(HttpClient client, string id, int year, int month)
     {
-        var run = await (await client.PostAsJsonAsync("/api/v1/payroll/preview", new { year, month })).JsonAsync(HttpStatusCode.OK);
+        var run = await (await client.PutAsJsonAsync($"/api/v1/pay-runs/{year}/{month}", new { })).JsonAsync(HttpStatusCode.OK);
         return run["lines"]!.AsArray().Single(l => l!["employeeId"]!.GetValue<string>() == id)!["payslip"]!;
     }
 
@@ -79,6 +79,6 @@ public class EmployeeAndPayRunTests(ApiFactory factory) : IClassFixture<ApiFacto
     public async Task Pay_runs_are_refused_outside_the_financial_year_the_rules_cover(int year, int month, HttpStatusCode expected)
     {
         var client = await factory.CreateOwnerClientAsync();
-        await (await client.PostAsJsonAsync("/api/v1/payroll/preview", new { year, month })).JsonAsync(expected);
+        await (await client.PutAsJsonAsync($"/api/v1/pay-runs/{year}/{month}", new { })).JsonAsync(expected);
     }
 }

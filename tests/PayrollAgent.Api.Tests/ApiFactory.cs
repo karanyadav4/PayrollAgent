@@ -1,11 +1,14 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
@@ -85,6 +88,22 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         client.UseToken(await SignInOwnerAsync(client));
         await client.PostAsJsonAsync("/api/v1/business", TestData.Business()); // 409 when it already exists
         return client;
+    }
+
+    /// <summary>The same API and database, but a SQL command fails when the function returns an exception for it.</summary>
+    public WebApplicationFactory<Program> FailingWhen(Func<string, Exception?> failure) =>
+        WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.ConfigureDbContext<AppDbContext>(o => o.AddInterceptors(new FailingCommands(failure)))));
+
+    private sealed class FailingCommands(Func<string, Exception?> failure) : DbCommandInterceptor
+    {
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken ct = default) =>
+            failure(command.CommandText) is { } ex ? throw ex : ValueTask.FromResult(result);
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<int> result, CancellationToken ct = default) =>
+            failure(command.CommandText) is { } ex ? throw ex : ValueTask.FromResult(result);
     }
 }
 

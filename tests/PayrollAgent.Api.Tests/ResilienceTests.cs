@@ -1,11 +1,7 @@
-using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using PayrollAgent.Infrastructure.Persistence;
 
@@ -51,7 +47,7 @@ public class ResilienceTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var token = (await factory.CreateOwnerClientAsync()).DefaultRequestHeaders.Authorization;
         var failures = 0;
-        using var flaky = FailingWhen(sql => sql.Contains("FROM [Employees]") && failures++ == 0 ? new TimeoutException() : null);
+        using var flaky = factory.FailingWhen(sql => sql.Contains("FROM [Employees]") && failures++ == 0 ? new TimeoutException() : null);
         var client = flaky.CreateClient();
         client.DefaultRequestHeaders.Authorization = token;
 
@@ -63,7 +59,7 @@ public class ResilienceTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task No_new_refresh_token_is_saved_when_the_old_one_cannot_be_revoked()
     {
         var refreshToken = (await factory.SignInOwnerAsync(factory.CreateClient()))["refreshToken"]!.GetValue<string>();
-        using var broken = FailingWhen(sql => sql.Contains("UPDATE [RefreshTokens]") ? new InvalidOperationException("broken") : null);
+        using var broken = factory.FailingWhen(sql => sql.Contains("UPDATE [RefreshTokens]") ? new InvalidOperationException("broken") : null);
         var before = await CountRefreshTokensAsync();
 
         var r = await broken.CreateClient().PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken });
@@ -76,21 +72,5 @@ public class ResilienceTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         using var scope = factory.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<AppDbContext>().RefreshTokens.CountAsync();
-    }
-
-    /// <summary>The same API and database, but a SQL command fails when the function returns an exception for it.</summary>
-    private WebApplicationFactory<Program> FailingWhen(Func<string, Exception?> failure) =>
-        factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
-            s.ConfigureDbContext<AppDbContext>(o => o.AddInterceptors(new FailingCommands(failure)))));
-
-    private sealed class FailingCommands(Func<string, Exception?> failure) : DbCommandInterceptor
-    {
-        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
-            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken ct = default) =>
-            failure(command.CommandText) is { } ex ? throw ex : ValueTask.FromResult(result);
-
-        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command,
-            CommandEventData eventData, InterceptionResult<int> result, CancellationToken ct = default) =>
-            failure(command.CommandText) is { } ex ? throw ex : ValueTask.FromResult(result);
     }
 }

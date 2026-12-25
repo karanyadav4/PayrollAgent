@@ -96,12 +96,32 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/api/v1/employees/{{employeeId}}/gratuity?asOf=2026-12-21
 Authorization: Bearer {{token}}
 
-### 9. Preview December 2026 payroll (add loss-of-pay days per employee id if needed)
-POST {{baseUrl}}/api/v1/payroll/preview
+### 9. Draft December 2026 payroll (add loss-of-pay days per employee id if needed)
+# @name draft
+PUT {{baseUrl}}/api/v1/pay-runs/2026/12
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "year": 2026, "month": 12, "lopDays": {} }
+{ "lopDays": {} }
+
+### 9a. Approve it, sending the net pay you reviewed
+POST {{baseUrl}}/api/v1/pay-runs/2026/12/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "netPay": {{draft.response.body.$.totals.netPay}} }
+
+### 9b. Reopen it to make changes (approve it again afterwards)
+POST {{baseUrl}}/api/v1/pay-runs/2026/12/reopen
+Authorization: Bearer {{token}}
+
+### 9c. Mark it as paid. This can't be undone.
+POST {{baseUrl}}/api/v1/pay-runs/2026/12/lock
+Authorization: Bearer {{token}}
+
+### 9d. List pay runs
+GET {{baseUrl}}/api/v1/pay-runs
+Authorization: Bearer {{token}}
 
 ### 10. Dashboard
 GET {{baseUrl}}/api/v1/dashboard

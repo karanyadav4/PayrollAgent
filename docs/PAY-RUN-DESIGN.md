@@ -1,14 +1,14 @@
 # Design: saved pay runs and a sturdier API
 
-_Status: approved, 25 December 2026. Built in two pull requests: PR A, then PR B._
+_Status: approved and built, December 2026, in two pull requests: PR A, then PR B._
 
 ## Why
 
-A pay run is a preview today. Nothing is stored, so:
+Before this, a pay run was only a preview. Nothing was stored, so:
 
-- Tax for each month is worked out from **estimates** of the earlier months, assuming no unpaid leave.
-- Editing an employee can change the answer for a month that was already paid.
-- Payslips, bank files and PF/ESI returns have nothing fixed to be built from.
+- Tax for each month was worked out from **estimates** of the earlier months, assuming no unpaid leave.
+- Editing an employee could change the answer for a month that was already paid.
+- Payslips, bank files and PF/ESI returns had nothing fixed to be built from.
 
 ## Delivery: two pull requests
 

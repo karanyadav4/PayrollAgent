@@ -1,5 +1,8 @@
+using System.Data;
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using PayrollAgent.Application.Abstractions;
 using PayrollAgent.Domain.Entities;
 using PayrollAgent.Infrastructure.Identity;
@@ -11,7 +14,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Business> Businesses => Set<Business>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<SalaryStructure> SalaryStructures => Set<SalaryStructure>();
+    public DbSet<PayRun> PayRuns => Set<PayRun>();
+    public DbSet<PayRunLine> PayRunLines => Set<PayRunLine>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    /// <inheritdoc/>
+    public Task<T> InTransactionAsync<T>(Func<Task<T>> work, CancellationToken ct) =>
+        Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            ChangeTracker.Clear(); // a retry must not see what the failed attempt loaded or changed
+            await using var transaction = await Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            var result = await work();
+            await transaction.CommitAsync(ct);
+            return result;
+        });
 
     /// <summary>Defaults for every entity: money is decimal(12,2) and enums are stored by name.</summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
@@ -83,6 +99,34 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         {
             e.HasIndex(x => new { x.EmployeeId, x.EffectiveFrom }).IsUnique();
             e.Ignore(x => x.Components);
+        });
+
+        b.Entity<PayRun>(e =>
+        {
+            e.HasIndex(x => new { x.BusinessId, x.Year, x.Month }).IsUnique();
+            e.Property(x => x.ApprovedByUserId).HasMaxLength(450);
+            e.Property(x => x.LockedByUserId).HasMaxLength(450);
+            e.Property(x => x.LopDays).HasConversion(
+                days => JsonSerializer.Serialize(days, JsonSerializerOptions.Default),
+                json => JsonSerializer.Deserialize<Dictionary<Guid, decimal>>(json, JsonSerializerOptions.Default)!,
+                new ValueComparer<Dictionary<Guid, decimal>>((x, y) => x!.Count == y!.Count && !x.Except(y).Any(), x => x.Count, x => new(x)));
+            e.HasOne<Business>().WithMany().HasForeignKey(x => x.BusinessId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.PayRunId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<PayRunLine>(e =>
+        {
+            e.HasIndex(x => new { x.PayRunId, x.EmployeeId }).IsUnique();
+            e.Property(x => x.EmployeeCode).HasMaxLength(20);
+            e.Property(x => x.EmployeeName).HasMaxLength(121); // first name, space, last name
+            e.ComplexProperty(x => x.Payslip, p =>
+            {
+                p.ComplexProperty(x => x.Earnings);
+                p.ComplexProperty(x => x.Deductions);
+                p.ComplexProperty(x => x.Employer);
+                p.ComplexProperty(x => x.Tds);
+            });
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<AppUser>(e =>

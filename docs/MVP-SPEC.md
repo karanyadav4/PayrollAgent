@@ -36,6 +36,7 @@ So the MVP spends its effort on getting the numbers right and tested.
 | Salary structure | Monthly basic, DA, HRA, conveyance, special and other allowances, with dated revisions so past months keep the old salary. |
 | Gratuity | Eligibility, years counted and amount payable or accrued, per employee and in total. |
 | Pay-run engine | For a month: gross pay (prorated for joiners, leavers and loss-of-pay days), employee PF, ESI, professional tax and TDS, employer PF / EPS / EDLI / admin charges and ESI, net pay and total employer cost. Covered by automated tests. |
+| Saved pay runs | Draft, approve and lock a month. Approving saves every payslip, and later months use the saved pay and tax. See docs/PAY-RUN-DESIGN.md. |
 
 ## Out of scope for the MVP (and why)
 
@@ -99,8 +100,7 @@ Money is held as `decimal` rupees and stored as `decimal(12,2)`, never as floati
 
 ## After the MVP (suggested order)
 
-1. Save pay runs: draft, review, approve and lock a month.
-2. Payslip PDFs and a bank transfer file.
-3. Statutory exports: PF ECR, ESI return, TDS (Form 24Q) and Form 16.
-4. Old tax regime with investment declarations.
-5. Invited users and roles, then multiple businesses for selling the product.
+1. Payslip PDFs and a bank transfer file.
+2. Statutory exports: PF ECR, ESI return, TDS (Form 24Q) and Form 16.
+3. Old tax regime with investment declarations.
+4. Invited users and roles, then multiple businesses for selling the product.
