@@ -53,6 +53,7 @@ public class Employee
 
     public List<SalaryStructure> SalaryStructures { get; set; } = [];
 
+    /// <summary>Active up to and including the exit date.</summary>
     public EmployeeStatus StatusOn(DateOnly date) =>
         DateOfExit is { } exit && exit < date ? EmployeeStatus.Exited : EmployeeStatus.Active;
 
@@ -71,6 +72,7 @@ public class Employee
     /// <summary>The salary in force on a date or, before the first one starts, the first one.</summary>
     public SalaryStructure? SalaryOnOrFirst(DateOnly date) => SalaryOn(date) ?? SalaryStructures.MinBy(s => s.EffectiveFrom);
 
+    /// <summary>True if they were employed for at least one day of the month.</summary>
     public bool EmployedDuring(int year, int month)
     {
         var start = new DateOnly(year, month, 1);

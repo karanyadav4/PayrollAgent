@@ -24,6 +24,11 @@ Never cut validation, security, error handling or payroll accuracy to save lines
 - "Today" is the date in India: use `clock.TodayInIndia()`.
 - A text field needs the same maximum length in its validator and in `AppDbContext`.
 
+- Give every method in `src` a one-line `///` summary: what it is for, or why, rather than its name again.
+- New endpoints go in the `/api/v1` group, which adds sign-in and the rate limit.
+- Database calls are retried after temporary failures, so an explicit transaction must run inside
+  `Database.CreateExecutionStrategy()`. Prefer a single `SaveChanges`, which is already one transaction.
+
 ## Tests
 
 - Fix a bug by first writing a test that fails because of it.

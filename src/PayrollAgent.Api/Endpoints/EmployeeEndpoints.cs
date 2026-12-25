@@ -4,6 +4,7 @@ namespace PayrollAgent.Api.Endpoints;
 
 public static class EmployeeEndpoints
 {
+    /// <summary>Employee records, salary revisions and gratuity, under /employees.</summary>
     public static RouteGroupBuilder MapEmployeeEndpoints(this RouteGroupBuilder api)
     {
         var g = api.MapGroup("/employees").WithTags("Employees");
@@ -13,7 +14,7 @@ public static class EmployeeEndpoints
         g.MapPost("/", async (EmployeeRequest r, EmployeeService s, CancellationToken ct) =>
             {
                 var e = await s.CreateAsync(r, ct);
-                return Results.Created($"/api/employees/{e.Id}", e);
+                return Results.Created($"/api/v1/employees/{e.Id}", e);
             })
             .WithSummary("Add an employee with their starting salary");
         g.MapPut("/{id:guid}", (Guid id, EmployeeRequest r, EmployeeService s, CancellationToken ct) => s.UpdateAsync(id, r, ct))

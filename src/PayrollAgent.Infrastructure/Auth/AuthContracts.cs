@@ -12,6 +12,7 @@ public sealed record MeResponse(string Id, string FullName, string Email, IReadO
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
+    /// <summary>Sets the rules for each field.</summary>
     public RegisterRequestValidator()
     {
         RuleFor(x => x.FullName).NotEmpty().MaximumLength(80);
@@ -22,6 +23,7 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
 
 public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
+    /// <summary>Only checks that both fields are there, so a failed login gives nothing away.</summary>
     public LoginRequestValidator()
     {
         RuleFor(x => x.Email).NotEmpty();

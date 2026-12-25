@@ -19,12 +19,14 @@ public sealed class TokenService(AppDbContext db, IOptions<JwtOptions> options)
     private readonly JwtOptions _opt = options.Value;
     private static readonly TimeProvider clock = TimeProvider.System;
 
+    /// <summary>The key that signs access tokens and checks them.</summary>
     public static SymmetricSecurityKey SigningKey(JwtOptions o) => new(Encoding.UTF8.GetBytes(o.SigningKey));
 
+    /// <summary>Hashes a refresh token for storage. A fast hash is fine because the token is random, unlike a password.</summary>
     public static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
-    /// <summary>Issues a short-lived access token and a new refresh token, saved as a hash.</summary>
-    public async Task<TokenResponse> IssueAsync(AppUser user, IList<string> roles, CancellationToken ct)
+    /// <summary>Creates a short-lived access token and a new refresh token. The caller must save, so other changes go in the same transaction.</summary>
+    public TokenResponse Issue(AppUser user, IList<string> roles)
     {
         var now = clock.GetUtcNow();
         var accessExpires = now.AddMinutes(_opt.AccessTokenMinutes);
@@ -51,7 +53,6 @@ public sealed class TokenService(AppDbContext db, IOptions<JwtOptions> options)
         var refresh = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
         var refreshExpires = now.AddDays(_opt.RefreshTokenDays);
         db.RefreshTokens.Add(new RefreshToken { UserId = user.Id, TokenHash = Hash(refresh), ExpiresAt = refreshExpires, CreatedAt = now });
-        await db.SaveChangesAsync(ct);
 
         return new TokenResponse(access, accessExpires, refresh, refreshExpires);
     }
@@ -74,6 +75,7 @@ public sealed class TokenService(AppDbContext db, IOptions<JwtOptions> options)
         return stored.IsActive(now) ? stored : null;
     }
 
+    /// <summary>Marks a token as used up. The caller must save.</summary>
     public void Revoke(RefreshToken token, string? replacedByToken = null)
     {
         token.RevokedAt = clock.GetUtcNow();

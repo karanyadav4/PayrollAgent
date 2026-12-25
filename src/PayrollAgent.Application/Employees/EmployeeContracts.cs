@@ -47,13 +47,14 @@ public sealed record EmployeeRequest(
     string? BankAccountNumber,
     string? BankIfsc,
     string? BankName,
-    /// <summary>Required when creating. To change salary later, use POST /api/employees/{id}/salary.</summary>
+    /// <summary>Required when creating. To change salary later, use POST /api/v1/employees/{id}/salary.</summary>
     SalaryRequest? Salary);
 
 public sealed record SalaryResponse(
     Guid Id, DateOnly EffectiveFrom, decimal Basic, decimal DearnessAllowance, decimal Hra, decimal Conveyance,
     decimal SpecialAllowance, decimal OtherAllowance, bool RestrictPfToCeiling, decimal Gross, decimal WagesForPfAndGratuity)
 {
+    /// <summary>Copies a salary into the shape the API returns, with its gross and wages worked out.</summary>
     public static SalaryResponse From(SalaryStructure s) => new(
         s.Id, s.EffectiveFrom, s.Basic, s.DearnessAllowance, s.Hra, s.Conveyance, s.SpecialAllowance, s.OtherAllowance,
         s.RestrictPfToCeiling, s.Components.Gross, s.Components.CodeWages);
@@ -71,6 +72,7 @@ public sealed record EmployeeResponse(
     string? BankAccountName, string? BankAccountNumber, string? BankIfsc, string? BankName,
     SalaryResponse? CurrentSalary, IReadOnlyList<SalaryResponse> SalaryHistory)
 {
+    /// <summary>Copies an employee into the shape the API returns, with their salary and status on a date.</summary>
     public static EmployeeResponse From(Employee e, DateOnly today)
     {
         var history = e.SalaryStructures.OrderByDescending(s => s.EffectiveFrom).Select(SalaryResponse.From).ToList();
@@ -89,6 +91,7 @@ public sealed record GratuityResponse(
 
 public sealed class SalaryRequestValidator : AbstractValidator<SalaryRequest>
 {
+    /// <summary>Sets the rules for each amount.</summary>
     public SalaryRequestValidator()
     {
         RuleFor(x => x.Basic).Rupees().GreaterThan(0);
@@ -105,6 +108,7 @@ public sealed class EmployeeRequestValidator : AbstractValidator<EmployeeRequest
     public const string Create = "create";
     public const string Update = "update";
 
+    /// <summary>Sets the rules for each field. Salary is required when creating and refused when updating.</summary>
     public EmployeeRequestValidator(IValidator<SalaryRequest> salaryValidator)
     {
         RuleFor(x => x.EmployeeCode).NotEmpty().MaximumLength(20);
@@ -147,7 +151,7 @@ public sealed class EmployeeRequestValidator : AbstractValidator<EmployeeRequest
         });
         RuleSet(Update, () =>
         {
-            RuleFor(x => x.Salary).Null().WithMessage("To change salary, use POST /api/employees/{id}/salary so history is kept.");
+            RuleFor(x => x.Salary).Null().WithMessage("To change salary, use POST /api/v1/employees/{id}/salary so history is kept.");
         });
     }
 }

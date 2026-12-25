@@ -65,6 +65,7 @@ public static class PayslipCalculator
     /// <summary>The year a month's financial year starts in: 2026 for April 2026 to March 2027.</summary>
     public static int FinancialYearStart(int year, int month) => month >= 4 ? year : year - 1;
 
+    /// <summary>Age in completed years on a date.</summary>
     private static int AgeOn(DateOnly dob, DateOnly date)
     {
         var age = date.Year - dob.Year;
@@ -72,6 +73,7 @@ public static class PayslipCalculator
         return age;
     }
 
+    /// <summary>Works out earnings, then PF, ESI, professional tax and TDS on them, then net pay and employer cost.</summary>
     public static Payslip Calculate(PayslipInput input)
     {
         // "salary" is the latest one: what the employee earns from here on.

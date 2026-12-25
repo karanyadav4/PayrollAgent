@@ -8,11 +8,11 @@ namespace PayrollAgent.Api.Tests;
 public class EmployeeAndPayRunTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static async Task<string> AddAsync(HttpClient client, JsonObject employee) =>
-        (await (await client.PostAsJsonAsync("/api/employees", employee)).JsonAsync(HttpStatusCode.Created))["id"]!.GetValue<string>();
+        (await (await client.PostAsJsonAsync("/api/v1/employees", employee)).JsonAsync(HttpStatusCode.Created))["id"]!.GetValue<string>();
 
     private static async Task<JsonNode> PayslipAsync(HttpClient client, string id, int year, int month)
     {
-        var run = await (await client.PostAsJsonAsync("/api/payroll/preview", new { year, month })).JsonAsync(HttpStatusCode.OK);
+        var run = await (await client.PostAsJsonAsync("/api/v1/payroll/preview", new { year, month })).JsonAsync(HttpStatusCode.OK);
         return run["lines"]!.AsArray().Single(l => l!["employeeId"]!.GetValue<string>() == id)!["payslip"]!;
     }
 
@@ -28,7 +28,7 @@ public class EmployeeAndPayRunTests(ApiFactory factory) : IClassFixture<ApiFacto
     {
         var client = await factory.CreateOwnerClientAsync();
         var tooLong = new string('a', 300) + "@example.com";
-        var r = await client.PostAsJsonAsync("/api/employees", TestData.Employee(new { basic = 30000 }, "LONG", (field, tooLong)));
+        var r = await client.PostAsJsonAsync("/api/v1/employees", TestData.Employee(new { basic = 30000 }, "LONG", (field, tooLong)));
         var errors = (await r.JsonAsync(HttpStatusCode.BadRequest))["errors"]!.AsObject();
         Assert.Equal(field, Assert.Single(errors).Key, ignoreCase: true);
     }
@@ -38,7 +38,7 @@ public class EmployeeAndPayRunTests(ApiFactory factory) : IClassFixture<ApiFacto
     {
         var client = await factory.CreateOwnerClientAsync();
         var id = await AddAsync(client, TestData.Employee(new { basic = 20000 }, "ESI"));
-        await (await client.PostAsJsonAsync($"/api/employees/{id}/salary", new { effectiveFrom = "2026-07-01", basic = 24000 })).JsonAsync(HttpStatusCode.OK);
+        await (await client.PostAsJsonAsync($"/api/v1/employees/{id}/salary", new { effectiveFrom = "2026-07-01", basic = 24000 })).JsonAsync(HttpStatusCode.OK);
 
         Assert.True((await PayslipAsync(client, id, 2026, 9))["esiCovered"]!.GetValue<bool>());
         Assert.False((await PayslipAsync(client, id, 2026, 10))["esiCovered"]!.GetValue<bool>());
@@ -64,7 +64,7 @@ public class EmployeeAndPayRunTests(ApiFactory factory) : IClassFixture<ApiFacto
         var client = await factory.CreateOwnerClientAsync();
         var id = await AddAsync(client, TestData.Employee(new { basic = 31000 }, "RAISE", ("dateOfExit", "2027-01-10")));
         foreach (var (effectiveFrom, basic) in new[] { ("2026-12-16", 62000), ("2027-01-15", 93000) })
-            await (await client.PostAsJsonAsync($"/api/employees/{id}/salary", new { effectiveFrom, basic })).JsonAsync(HttpStatusCode.OK);
+            await (await client.PostAsJsonAsync($"/api/v1/employees/{id}/salary", new { effectiveFrom, basic })).JsonAsync(HttpStatusCode.OK);
 
         Assert.Equal(47000m, (await PayslipAsync(client, id, 2026, 12))["gross"]!.GetValue<decimal>());
         Assert.Equal(20000m, (await PayslipAsync(client, id, 2027, 1))["gross"]!.GetValue<decimal>());
@@ -79,6 +79,6 @@ public class EmployeeAndPayRunTests(ApiFactory factory) : IClassFixture<ApiFacto
     public async Task Pay_runs_are_refused_outside_the_financial_year_the_rules_cover(int year, int month, HttpStatusCode expected)
     {
         var client = await factory.CreateOwnerClientAsync();
-        await (await client.PostAsJsonAsync("/api/payroll/preview", new { year, month })).JsonAsync(expected);
+        await (await client.PostAsJsonAsync("/api/v1/payroll/preview", new { year, month })).JsonAsync(expected);
     }
 }

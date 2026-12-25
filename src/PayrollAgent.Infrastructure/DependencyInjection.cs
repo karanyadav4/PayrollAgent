@@ -16,6 +16,7 @@ namespace PayrollAgent.Infrastructure;
 
 public static class DependencyInjection
 {
+    /// <summary>Registers the database, Identity, JWT authentication and auth services.</summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.AddDbContext<AppDbContext>((sp, o) =>
@@ -23,7 +24,8 @@ public static class DependencyInjection
             var connectionString = sp.GetRequiredService<IConfiguration>().GetConnectionString("Default");
             if (string.IsNullOrWhiteSpace(connectionString))
                 throw new InvalidOperationException("Connection string 'Default' is missing. Set ConnectionStrings:Default.");
-            o.UseSqlServer(connectionString);
+            // Retries dropped connections, timeouts and deadlocks, but not real errors such as a duplicate key.
+            o.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorNumbersToAdd: null));
         });
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 

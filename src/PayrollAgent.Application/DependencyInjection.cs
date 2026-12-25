@@ -9,6 +9,7 @@ namespace PayrollAgent.Application;
 
 public static class DependencyInjection
 {
+    /// <summary>Registers the services, validators and clock of this project.</summary>
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);

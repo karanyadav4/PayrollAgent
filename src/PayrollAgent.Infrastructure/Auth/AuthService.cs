@@ -33,9 +33,12 @@ public sealed class AuthService(
             throw new ValidationException(result.Errors.Select(e => new FluentValidation.Results.ValidationFailure(
                 e.Code.Contains("Password") ? "Password" : "Email", e.Description)));
         await users.AddToRoleAsync(user, Roles.Owner);
-        return await tokens.IssueAsync(user, [Roles.Owner], ct);
+        var issued = tokens.Issue(user, [Roles.Owner]);
+        await db.SaveChangesAsync(ct);
+        return issued;
     }
 
+    /// <summary>Checks the password and issues tokens. Five wrong attempts lock the account for 15 minutes.</summary>
     public async Task<TokenResponse> LoginAsync(LoginRequest request, CancellationToken ct)
     {
         await loginValidator.ValidateAndThrowAsync(request, ct);
@@ -48,7 +51,9 @@ public sealed class AuthService(
             throw new UnauthorizedException(failure);
         }
         await users.ResetAccessFailedCountAsync(user);
-        return await tokens.IssueAsync(user, await users.GetRolesAsync(user), ct);
+        var issued = tokens.Issue(user, await users.GetRolesAsync(user));
+        await db.SaveChangesAsync(ct);
+        return issued;
     }
 
     /// <summary>Swaps a refresh token for a new pair. The old refresh token stops working.</summary>
@@ -56,12 +61,13 @@ public sealed class AuthService(
     {
         var stored = await tokens.FindActiveAsync(request.RefreshToken ?? "", ct) ?? throw new UnauthorizedException("Refresh token is invalid or expired. Log in again.");
         var user = await users.FindByIdAsync(stored.UserId) ?? throw new UnauthorizedException("User no longer exists.");
-        var issued = await tokens.IssueAsync(user, await users.GetRolesAsync(user), ct);
+        var issued = tokens.Issue(user, await users.GetRolesAsync(user));
         tokens.Revoke(stored, issued.RefreshToken);
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(ct); // saves the new token and revokes the old one together
         return issued;
     }
 
+    /// <summary>Revokes a refresh token. An unknown token is ignored. The access token still works until it expires.</summary>
     public async Task LogoutAsync(RefreshRequest request, CancellationToken ct)
     {
         var stored = await tokens.FindActiveAsync(request.RefreshToken ?? "", ct);
@@ -70,6 +76,7 @@ public sealed class AuthService(
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>The signed-in user's details and roles.</summary>
     public async Task<MeResponse> MeAsync(string userId, CancellationToken ct)
     {
         var user = await users.FindByIdAsync(userId) ?? throw new UnauthorizedException("User no longer exists.");

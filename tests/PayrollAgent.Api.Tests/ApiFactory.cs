@@ -37,6 +37,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", _connectionString);
+        // Every test request comes from the same address, so the real limits would get in the way.
+        builder.UseSetting("RateLimits:AuthPerMinute", "1000");
+        builder.UseSetting("RateLimits:ApiPerMinute", "1000");
         builder.UseSetting("Jwt:SigningKey", "test-signing-key-0123456789abcdef0123456789");
         builder.ConfigureServices(s =>
         {
@@ -67,9 +70,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await _ownerLock.WaitAsync();
         try
         {
-            var login = await client.PostAsJsonAsync("/api/auth/login", new { email = "owner@example.com", password = "a-long-passphrase" });
+            var login = await client.PostAsJsonAsync("/api/v1/auth/login", new { email = "owner@example.com", password = "a-long-passphrase" });
             if (login.StatusCode == HttpStatusCode.OK) return await login.JsonAsync();
-            var reg = await client.PostAsJsonAsync("/api/auth/register", new { fullName = "Karan Owner", email = "owner@example.com", password = "a-long-passphrase" });
+            var reg = await client.PostAsJsonAsync("/api/v1/auth/register", new { fullName = "Karan Owner", email = "owner@example.com", password = "a-long-passphrase" });
             return await reg.JsonAsync(HttpStatusCode.OK);
         }
         finally { _ownerLock.Release(); }
@@ -80,7 +83,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         var client = CreateClient();
         client.UseToken(await SignInOwnerAsync(client));
-        await client.PostAsJsonAsync("/api/business", TestData.Business()); // 409 when it already exists
+        await client.PostAsJsonAsync("/api/v1/business", TestData.Business()); // 409 when it already exists
         return client;
     }
 }

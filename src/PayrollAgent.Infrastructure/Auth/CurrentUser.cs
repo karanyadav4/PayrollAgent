@@ -16,6 +16,7 @@ public sealed class CurrentUser(IHttpContextAccessor http, AppDbContext db) : IC
         ?? http.HttpContext?.User.FindFirstValue("sub")
         ?? throw new UnauthorizedException("Not signed in.");
 
+    /// <inheritdoc/>
     public async Task<Guid?> GetBusinessIdAsync(CancellationToken ct = default)
     {
         if (_loaded) return _businessId;
@@ -25,6 +26,7 @@ public sealed class CurrentUser(IHttpContextAccessor http, AppDbContext db) : IC
         return _businessId;
     }
 
+    /// <inheritdoc/>
     public async Task SetBusinessIdAsync(Guid businessId, CancellationToken ct = default)
     {
         var id = UserId;

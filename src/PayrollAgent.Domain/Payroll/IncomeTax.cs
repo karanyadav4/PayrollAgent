@@ -7,6 +7,7 @@ public sealed record TdsResult(decimal ProjectedAnnualGross, decimal TaxableInco
 /// <summary>Income tax on salary under the new regime (FY 2026-27).</summary>
 public static class IncomeTax
 {
+    /// <summary>Tax from the slabs alone, before any rebate, surcharge or cess.</summary>
     private static decimal SlabTax(decimal taxable)
     {
         decimal tax = 0, lower = 0;
@@ -19,6 +20,7 @@ public static class IncomeTax
         return tax;
     }
 
+    /// <summary>Slab tax after the rebate and surcharge, each with marginal relief.</summary>
     private static decimal TaxBeforeCess(decimal taxable)
     {
         var tax = SlabTax(taxable);

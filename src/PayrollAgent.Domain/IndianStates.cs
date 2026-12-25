@@ -16,5 +16,6 @@ public static class IndianStates
         ["UP"] = "Uttar Pradesh", ["UT"] = "Uttarakhand", ["WB"] = "West Bengal",
     };
 
+    /// <summary>True for a known code in upper case.</summary>
     public static bool IsValid(string? code) => code is not null && All.ContainsKey(code);
 }

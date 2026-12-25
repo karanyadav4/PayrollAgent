@@ -13,12 +13,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<SalaryStructure> SalaryStructures => Set<SalaryStructure>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    /// <summary>Defaults for every entity: money is decimal(12,2) and enums are stored by name.</summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
         builder.Properties<decimal>().HavePrecision(12, 2);
         builder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(32);
     }
 
+    /// <summary>Column lengths, indexes and relationships.</summary>
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);

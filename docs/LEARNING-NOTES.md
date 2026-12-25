@@ -123,7 +123,7 @@ values starting from the last 6 bytes. A classic interview question.
 
 ## 3. A request, step by step
 
-`POST /api/employees` with a bearer token:
+`POST /api/v1/employees` with a bearer token:
 
 1. **JwtBearer middleware** (`UseAuthentication`) validates the token's
    signature, issuer, audience and expiry, and builds `HttpContext.User`.
@@ -159,13 +159,13 @@ values starting from the last 6 bytes. A classic interview question.
    `http://localhost:5080/swagger` (Scalar is still at `/scalar` if you prefer it).
 
 ### Using Swagger UI with the JWT
-1. Expand `POST /api/auth/register`, click **Execute** with your name, email and a
+1. Expand `POST /api/v1/auth/register`, click **Execute** with your name, email and a
    password of 10+ characters (only the first account is allowed).
-2. Run `POST /api/auth/login` and copy `accessToken` from the response.
+2. Run `POST /api/v1/auth/login` and copy `accessToken` from the response.
 3. Click **Authorize** (top right), paste the token (no `Bearer ` prefix, Swagger
    adds it) and click **Authorize**. Every lock icon now sends the token.
 4. The token lasts 15 minutes. When calls start returning 401, log in again
-   (or call `/api/auth/refresh`) and paste the new token.
+   (or call `/api/v1/auth/refresh`) and paste the new token.
 
 **Why Swagger UI this way (interview angle):** since .NET 9 the templates no longer
 ship Swashbuckle. Microsoft now generates the OpenAPI document itself
@@ -212,7 +212,7 @@ environment variables or in a key vault.
 - To debug a payroll number, put a breakpoint in `PayslipCalculator.Calculate`
   and run the matching unit test with **Debug Test**. It's much faster than going through HTTP.
 - A 401 usually means the token expired (15 minutes): log in again.
-  A 409 "Set up the business profile first" means call `POST /api/business`.
+  A 409 "Set up the business profile first" means call `POST /api/v1/business`.
 
 ### The SQL that EF Core runs
 `appsettings.Development.json` sets `Microsoft.EntityFrameworkCore.Database.Command`
