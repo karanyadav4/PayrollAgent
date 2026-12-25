@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using PayrollAgent.Application.Abstractions;
 using PayrollAgent.Application.Businesses;
 using PayrollAgent.Application.Common;
+using PayrollAgent.Domain;
 using PayrollAgent.Domain.Entities;
 using PayrollAgent.Domain.Payroll;
 
@@ -70,19 +71,29 @@ public sealed class EmployeeService(
     /// Adds a salary revision. A revision with the same effective date replaces that one;
     /// a new date keeps the old structure for earlier months.
     /// </summary>
+    /// <remarks>
+    /// Refused up to the end of the last approved month: the change would look applied but never be paid.
+    /// </remarks>
     public async Task<EmployeeResponse> ReviseSalaryAsync(Guid id, SalaryRequest request, CancellationToken ct)
     {
         await salaryValidator.ValidateAndThrowAsync(request, ct);
         if (request.EffectiveFrom is null)
             throw new ValidationException([new FluentValidation.Results.ValidationFailure(nameof(SalaryRequest.EffectiveFrom), "Effective date is required for a salary revision.")]);
-        var e = await LoadAsync(id, tracking: true, ct);
         var date = request.EffectiveFrom.Value;
-        var structure = e.SalaryStructures.SingleOrDefault(s => s.EffectiveFrom == date);
-        // Adding to the tracked employee's collection is enough: EF Core inserts it and sets EmployeeId.
-        if (structure is null) e.SalaryStructures.Add(structure = new() { EffectiveFrom = date });
-        Apply(structure, request);
-        await db.SaveChangesAsync(ct);
-        return EmployeeResponse.From(e, Today);
+        return await db.InTransactionAsync(async () =>
+        {
+            var e = await LoadAsync(id, tracking: true, ct);
+            var paid = await db.PayRuns.Where(r => r.BusinessId == e.BusinessId && r.Status != PayRunStatus.Draft)
+                .OrderByDescending(r => r.Year).ThenByDescending(r => r.Month).Select(r => new { r.Year, r.Month }).FirstOrDefaultAsync(ct);
+            if (paid is not null && date < new DateOnly(paid.Year, paid.Month, 1).AddMonths(1))
+                throw new ConflictException($"The {paid.Year}-{paid.Month:00} pay run is already approved. Use a later date, or reopen it first.");
+            var structure = e.SalaryStructures.SingleOrDefault(s => s.EffectiveFrom == date);
+            // Adding to the tracked employee's collection is enough: EF Core inserts it and sets EmployeeId.
+            if (structure is null) e.SalaryStructures.Add(structure = new() { EffectiveFrom = date });
+            Apply(structure, request);
+            await db.SaveChangesAsync(ct);
+            return EmployeeResponse.From(e, Today);
+        }, ct);
     }
 
     /// <summary>Gratuity on a date: by default the exit date, or today for someone who has not left.</summary>

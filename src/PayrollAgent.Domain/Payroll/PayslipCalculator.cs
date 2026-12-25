@@ -38,23 +38,26 @@ public sealed record EmployerContributions(decimal Epf, decimal Eps, decimal Edl
     public decimal Total => Epf + Eps + Edli + PfAdmin + Esi;
 }
 
-public sealed record Payslip(
-    int Year,
-    int Month,
-    int DaysInMonth,
-    int DaysEmployed,
-    decimal PayableDays,
-    SalaryComponents Earnings,
-    decimal Gross,
-    Deductions Deductions,
-    EmployerContributions Employer,
-    decimal NetPay,
-    decimal EmployerCost,
-    decimal PfWage,
-    bool EsiCovered,
-    TdsResult? Tds,
-    IReadOnlyList<string> Warnings,
-    IReadOnlyList<string> Blockers);
+/// <summary>A worked-out payslip. Saved as it is when a pay run is approved.</summary>
+public sealed record Payslip
+{
+    public required int Year { get; init; }
+    public required int Month { get; init; }
+    public required int DaysInMonth { get; init; }
+    public required int DaysEmployed { get; init; }
+    public required decimal PayableDays { get; init; }
+    public required SalaryComponents Earnings { get; init; }
+    public required decimal Gross { get; init; }
+    public required Deductions Deductions { get; init; }
+    public required EmployerContributions Employer { get; init; }
+    public required decimal NetPay { get; init; }
+    public required decimal EmployerCost { get; init; }
+    public required decimal PfWage { get; init; }
+    public required bool EsiCovered { get; init; }
+    public TdsResult? Tds { get; init; }
+    public required IReadOnlyList<string> Warnings { get; init; }
+    public required IReadOnlyList<string> Blockers { get; init; }
+}
 
 /// <summary>Works out one employee's payslip for one month.</summary>
 public static class PayslipCalculator
@@ -169,7 +172,12 @@ public static class PayslipCalculator
         var net = gross - deductions.Total;
         if (net < 0) blockers.Add("Deductions are more than gross pay.");
 
-        return new Payslip(year, month, dim, daysEmployed, payableDays, earnings, gross, deductions, employer,
-            net, gross + employer.Total, pfWage, esiCovered, tds, warnings, blockers);
+        return new Payslip
+        {
+            Year = year, Month = month, DaysInMonth = dim, DaysEmployed = daysEmployed, PayableDays = payableDays,
+            Earnings = earnings, Gross = gross, Deductions = deductions, Employer = employer, NetPay = net,
+            EmployerCost = gross + employer.Total, PfWage = pfWage, EsiCovered = esiCovered, Tds = tds,
+            Warnings = warnings, Blockers = blockers,
+        };
     }
 }

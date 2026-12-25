@@ -9,3 +9,5 @@ public enum EmploymentType { Permanent, FixedTerm }
 public enum EmployeeStatus { Active, Exited }
 
 public enum TaxRegime { New, Old }
+
+public enum PayRunStatus { Draft, Approved, Locked }

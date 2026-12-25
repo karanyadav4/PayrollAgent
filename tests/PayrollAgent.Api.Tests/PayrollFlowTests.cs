@@ -67,7 +67,7 @@ public class PayrollFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(121153.85m, g["amountPayable"]!.GetValue<decimal>());
 
         // December 2026 pay run: Apr–Nov at 50,000 so TDS projection is 6,40,000 → taxable 5,65,000 → no tax
-        var run = await (await client.PostAsJsonAsync("/api/v1/payroll/preview", new { year = 2026, month = 12 })).JsonAsync(HttpStatusCode.OK);
+        var run = await (await client.PutAsJsonAsync("/api/v1/pay-runs/2026/12", new { })).JsonAsync(HttpStatusCode.OK);
         var slip = run["lines"]![0]!["payslip"]!;
         Assert.Equal(60000m, slip["gross"]!.GetValue<decimal>());
         Assert.Equal(3000m, slip["deductions"]!["pf"]!.GetValue<decimal>());
@@ -77,7 +77,7 @@ public class PayrollFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(63250m, run["totals"]!["totalCost"]!.GetValue<decimal>());
 
         // Loss-of-pay days are applied per employee
-        var lop = await (await client.PostAsJsonAsync("/api/v1/payroll/preview", new { year = 2026, month = 12, lopDays = new Dictionary<string, decimal> { [id] = 2 } })).JsonAsync(HttpStatusCode.OK);
+        var lop = await (await client.PutAsJsonAsync("/api/v1/pay-runs/2026/12", new { lopDays = new Dictionary<string, decimal> { [id] = 2 } })).JsonAsync(HttpStatusCode.OK);
         Assert.Equal(29m, lop["lines"]![0]!["payslip"]!["payableDays"]!.GetValue<decimal>());
 
         // Dashboard
